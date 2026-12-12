@@ -266,6 +266,23 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
 
+      # Git for Windows non include più unzip su tutti i runner.
+      # flutter-action v2.23.0 usa "unzip -q -o ARCHIVE -d DEST".
+      - name: Provide ZIP extraction for Flutter
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            tools="$(mktemp -d)"
+            cat > "$tools/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          set -eu
+          [[ "$1" == -q && "$2" == -o && "$4" == -d ]]
+          exec tar.exe -xf "$3" -C "$5"
+          EOF
+            chmod +x "$tools/unzip"
+            cygpath -w "$tools" >> "$GITHUB_PATH"
+          fi
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
