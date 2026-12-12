@@ -16,6 +16,8 @@ class ThemeModeButton extends StatelessWidget {
         AppTheme.light => Icons.light_mode_outlined,
         AppTheme.dark => Icons.dark_mode_outlined,
         AppTheme.lightColored || AppTheme.darkColored => Icons.palette_outlined,
+        AppTheme.eink => Icons.book_outlined,
+        AppTheme.einkColor => Icons.auto_stories_outlined,
         AppTheme.system => Icons.brightness_auto_outlined,
       }),
       onSelected: (theme) async {

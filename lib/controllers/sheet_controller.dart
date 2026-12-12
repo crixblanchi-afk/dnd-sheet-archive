@@ -85,6 +85,7 @@ class SheetController extends ChangeNotifier with WidgetsBindingObserver {
       character.fields[name] = value;
     }
     _changed();
+    if (name == 'DH_Level') notifyListeners();
   }
 
   DaggerheartCardState cardStateFor(String cardId) =>
@@ -133,6 +134,7 @@ class SheetController extends ChangeNotifier with WidgetsBindingObserver {
         character.fields[name] = 'expertise';
     }
     _changed();
+    if (name.contains('_DomainCard_')) notifyListeners();
   }
 
   void setComment(String name, String value) {

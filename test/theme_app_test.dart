@@ -73,6 +73,10 @@ void main() {
           SheetPalette.of(tester.element(find.byType(SheetPage)));
 
       expect(palette(), SheetPalette.light);
+      await choose('E-Ink');
+      expect(palette(), SheetPalette.eink);
+      await choose('E-Ink a colori');
+      expect(palette(), SheetPalette.einkColor);
       await choose('Chiaro colorato');
       expect(palette(), SheetPalette.lightColored);
       await choose('Scuro colorato');

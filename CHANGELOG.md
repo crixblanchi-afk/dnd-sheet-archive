@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.0-rc.6 — 2026-12-12
+
+- Nuova vista **Verticale a pagine** per D&D e Daggerheart. Scorri
+  lateralmente per cambiare sezione o tocca il titolo nella barra compatta.
+  In entrambe le viste verticali, tieni premuto un titolo per nascondere o
+  ripristinare la sezione senza perdere i dati. La scelta dura fino alla
+  chiusura della scheda.
+- Nuovi temi **E-Ink** e **E-Ink a colori**, pulsante per lo schermo intero
+  e quattro velocità di cambio pagina, inclusa la transizione istantanea.
+- **D&D 5e** mostra gli slot totali e usati sulla riga del livello degli
+  incantesimi anche quando l’elenco è chiuso.
+- **Daggerheart** filtra le carte Dominio per livello e conta le scelte extra
+  dei Tier. Dopo cinque carte nel Loadout, le successive entrano nel Vault.
+  Il richiamo consente di scambiare carte e segnare lo Stress automaticamente,
+  con un’opzione gratuita per il riposo o una carta appena acquisita.
+- Carte più compatte e suggerimenti sull’uso di Hope per ciascuna classe
+  nelle due viste verticali di Daggerheart.
+
 ## 1.6.0-rc.5 — 2026-11-26
 
 - Supporto completo alle schede **Daggerheart**: alla creazione di un nuovo

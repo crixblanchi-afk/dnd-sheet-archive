@@ -15,8 +15,11 @@ import '../theme/sheet_palette.dart';
 import '../widgets/daggerheart_cards_page.dart';
 import '../widgets/daggerheart_vertical_sheet_view.dart';
 import '../widgets/dice_roller_overlay.dart';
+import '../widgets/fullscreen_io.dart'
+    if (dart.library.js_interop) '../widgets/fullscreen_web.dart';
 import '../widgets/scrollable_sheet_view.dart';
 import '../widgets/sheet_page.dart';
+import '../widgets/sheet_page_physics.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/vertical_sheet_view.dart';
 
@@ -47,6 +50,55 @@ class _SheetScreenState extends State<SheetScreen> {
   SheetViewPreferences? _viewPreferences;
   bool _initializedViewMode = false;
   SheetViewMode _viewMode = SheetViewMode.pages;
+  final _hiddenSections = <int>{};
+  bool _fullscreen = false;
+  late final VoidCallback _stopWatchingFullscreen;
+  PageSpeed _speed = PageSpeed.instant;
+  Future<void> _toggleFullscreen() async {
+    try {
+      final next = !_fullscreen;
+      await setFullscreen(next);
+      if (mounted) setState(() => _fullscreen = next);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Schermo intero non disponibile.')),
+        );
+      }
+    }
+  }
+
+  Widget _speedButton() => Material(
+    shape: const CircleBorder(),
+    elevation: 2,
+    child: PopupMenuButton<PageSpeed>(
+      tooltip: 'Velocità animazione',
+      icon: const Icon(Icons.speed),
+      initialValue: _speed,
+      itemBuilder: (_) => [
+        for (final speed in PageSpeed.values)
+          CheckedPopupMenuItem(
+            value: speed,
+            checked: speed == _speed,
+            child: Text(speed.label),
+          ),
+      ],
+      onSelected: (speed) async {
+        setState(() => _speed = speed);
+        try {
+          await _viewPreferences?.setSpeed(speed);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Velocità applicata, ma non salvata.'),
+              ),
+            );
+          }
+        }
+      },
+    ),
+  );
   bool _showOverlayCards = false;
   PageController _pageController = PageController();
 
@@ -105,6 +157,11 @@ class _SheetScreenState extends State<SheetScreen> {
   @override
   void initState() {
     super.initState();
+    _stopWatchingFullscreen = watchFullscreen((enabled) {
+      if (mounted && _fullscreen != enabled) {
+        setState(() => _fullscreen = enabled);
+      }
+    });
     _sheetController = SheetController(
       repository: widget.repository,
       character: widget.character,
@@ -114,14 +171,14 @@ class _SheetScreenState extends State<SheetScreen> {
         (document) {
           _loadedDocument = document;
           if (!mounted) return;
-          if (_viewMode != SheetViewMode.vertical) {
+          if (!_viewMode.isVertical) {
             _precacheArtwork();
             setState(() {});
           }
         },
         onError: (Object error) {
           _fieldsError = error;
-          if (mounted && _viewMode != SheetViewMode.vertical) {
+          if (mounted && !_viewMode.isVertical) {
             setState(() {});
           }
         },
@@ -142,6 +199,7 @@ class _SheetScreenState extends State<SheetScreen> {
     super.didChangeDependencies();
     final viewPreferences = SheetViewPreferenceScope.maybeOf(context);
     _viewPreferences = viewPreferences;
+    _speed = viewPreferences?.speed ?? _speed;
     if (viewPreferences != null && _viewMode != viewPreferences.mode) {
       if (_initializedViewMode && viewPreferences.mode == SheetViewMode.pages) {
         _pageController.dispose();
@@ -150,7 +208,7 @@ class _SheetScreenState extends State<SheetScreen> {
       _viewMode = viewPreferences.mode;
     }
     _initializedViewMode = true;
-    if (_viewMode != SheetViewMode.vertical) {
+    if (!_viewMode.isVertical) {
       _precacheArtwork();
     }
   }
@@ -246,8 +304,7 @@ class _SheetScreenState extends State<SheetScreen> {
     }
     FocusScope.of(context).unfocus();
     if (_pageController.hasClients) {
-      // Cambio secco in un solo fotogramma: evita frame intermedi su schermi E-Ink.
-      _pageController.jumpToPage(pageIndex);
+      _speed.go(_pageController, pageIndex);
     } else {
       setState(() => _pageIndex = pageIndex);
     }
@@ -355,8 +412,7 @@ class _SheetScreenState extends State<SheetScreen> {
         _pageController.dispose();
         _pageController = PageController(initialPage: _pageIndex);
       }
-      if (previousMode == SheetViewMode.vertical &&
-          mode != SheetViewMode.vertical) {
+      if (previousMode.isVertical && !mode.isVertical) {
         _precacheArtwork();
       }
       setState(() {});
@@ -386,6 +442,7 @@ class _SheetScreenState extends State<SheetScreen> {
         SheetViewMode.pages => Icons.view_carousel_outlined,
         SheetViewMode.scroll => Icons.view_day_outlined,
         SheetViewMode.vertical => Icons.smartphone_outlined,
+        SheetViewMode.verticalPages => Icons.view_week_outlined,
       }),
       onSelected: _setViewMode,
       itemBuilder: (_) => [
@@ -442,6 +499,8 @@ class _SheetScreenState extends State<SheetScreen> {
         },
       ),
       child: PageView.builder(
+        pageSnapping: false,
+        physics: SheetPagePhysics(() => _speed),
         controller: _pageController,
         // La pagina accanto viene preparata a gesto fermo,
         // non a metà dello swipe che la porta in vista.
@@ -457,6 +516,9 @@ class _SheetScreenState extends State<SheetScreen> {
   Widget _buildVerticalBody(bool compactLayout) {
     if (!_isDaggerheart) {
       return VerticalSheetView(
+        paged: _viewMode == SheetViewMode.verticalPages,
+        speed: _speed,
+        hidden: _hiddenSections,
         controller: _sheetController,
         compactLayout: compactLayout,
       );
@@ -469,6 +531,9 @@ class _SheetScreenState extends State<SheetScreen> {
       );
     }
     return DaggerheartVerticalSheetView(
+      paged: _viewMode == SheetViewMode.verticalPages,
+      speed: _speed,
+      hidden: _hiddenSections,
       controller: _sheetController,
       compactLayout: compactLayout,
       onManageCards: () {
@@ -494,57 +559,80 @@ class _SheetScreenState extends State<SheetScreen> {
               fit: StackFit.expand,
               children: [
                 Positioned.fill(
-                  child: _viewMode == SheetViewMode.vertical
+                  child: _viewMode.isVertical
                       ? _buildVerticalBody(compactLayout)
                       : _buildPdfSheetBody(context, compactLayout),
                 ),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: compactLayout ? 0 : 12,
-                  ),
+                Positioned(
+                  left: 6,
+                  right: 6,
+                  top: 2,
+                  height: 38,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      FloatingActionButton.small(
-                        heroTag: 'back',
-                        onPressed: _exit,
-                        tooltip: 'Indietro',
-                        child: const Icon(Icons.arrow_back),
+                      FittedBox(
+                        child: FloatingActionButton.small(
+                          heroTag: 'back',
+                          onPressed: _exit,
+                          tooltip: 'Indietro',
+                          child: const Icon(Icons.arrow_back),
+                        ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_isDaggerheart &&
-                              _viewMode != SheetViewMode.pages) ...[
-                            _cardsToggleButton(),
-                            const SizedBox(width: 8),
-                          ],
-                          _viewModeButton(),
-                          const SizedBox(width: 8),
-                          Material(
-                            color: Theme.of(context).colorScheme.surface,
-                            shape: const CircleBorder(),
-                            elevation: 2,
-                            child: const ThemeModeButton(),
-                          ),
-                          const SizedBox(width: 8),
-                          ValueListenableBuilder<bool>(
-                            valueListenable: _sheetController.lockedState,
-                            builder: (context, locked, _) =>
-                                FloatingActionButton.small(
-                                  heroTag: 'lock',
-                                  onPressed: _toggleLock,
-                                  tooltip: locked
-                                      ? 'Sblocca scheda'
-                                      : 'Blocca scheda',
-                                  child: Icon(
-                                    locked ? Icons.lock : Icons.lock_open,
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_isDaggerheart &&
+                                  _viewMode != SheetViewMode.pages) ...[
+                                _cardsToggleButton(),
+                              ],
+                              if (_viewMode == SheetViewMode.pages ||
+                                  _viewMode == SheetViewMode.verticalPages)
+                                _speedButton(),
+                              Material(
+                                shape: const CircleBorder(),
+                                elevation: 2,
+                                child: IconButton(
+                                  tooltip: _fullscreen
+                                      ? 'Esci da schermo intero'
+                                      : 'Schermo intero',
+                                  onPressed: _toggleFullscreen,
+                                  icon: Icon(
+                                    _fullscreen
+                                        ? Icons.fullscreen_exit
+                                        : Icons.fullscreen,
                                   ),
                                 ),
+                              ),
+                              _viewModeButton(),
+
+                              Material(
+                                color: Theme.of(context).colorScheme.surface,
+                                shape: const CircleBorder(),
+                                elevation: 2,
+                                child: const ThemeModeButton(),
+                              ),
+
+                              ValueListenableBuilder<bool>(
+                                valueListenable: _sheetController.lockedState,
+                                builder: (context, locked, _) =>
+                                    FloatingActionButton.small(
+                                      heroTag: 'lock',
+                                      onPressed: _toggleLock,
+                                      tooltip: locked
+                                          ? 'Sblocca scheda'
+                                          : 'Blocca scheda',
+                                      child: Icon(
+                                        locked ? Icons.lock : Icons.lock_open,
+                                      ),
+                                    ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -575,6 +663,8 @@ class _SheetScreenState extends State<SheetScreen> {
 
   @override
   void dispose() {
+    _stopWatchingFullscreen();
+    if (_fullscreen) unawaited(setFullscreen(false).catchError((Object _) {}));
     _removeExitTask();
     _pageController.dispose();
     unawaited(_closeAndDisposeController());

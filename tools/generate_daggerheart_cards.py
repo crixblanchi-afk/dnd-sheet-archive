@@ -24,6 +24,9 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "assets" / "daggerheart" / "cards"
 
+# Lightning values printed on Core cards 082–270, indexed by card number.
+RECALL_COSTS = "01110211212202212201111-111120102111232303011211111110121311312222222232220202234421001121111212012033010010101101120021212121001111112110122212122110112111122212222232001101112111211121341"
+
 SUBCLASS_CLASSES = [
     "bard",
     "druid",
@@ -291,6 +294,8 @@ def main() -> None:
         for k in ("domain", "level", "className", "tier"):
             if item[k] is not None:
                 entry[k] = item[k]
+        if entry["category"] == "domain":
+            entry["recallCost"] = int(RECALL_COSTS[core_num - 82])
         cards.append(entry)
 
     cat_order = {"ancestry": 0, "community": 1, "subclass": 2, "domain": 3}

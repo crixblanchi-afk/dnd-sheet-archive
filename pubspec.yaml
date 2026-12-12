@@ -4,7 +4,7 @@ description: >-
   sincronizzazione su Google Drive.
 publish_to: 'none'
 
-version: 1.6.0-rc.5+16
+version: 1.6.0-rc.6+17
 
 environment:
   sdk: ^3.11.5
@@ -31,6 +31,7 @@ dependencies:
   pdf: ^3.12.0
   web: ^1.1.1
   flutter_secure_storage: ^10.3.4
+  window_manager: ^0.5.1
 
 dev_dependencies:
   flutter_test:

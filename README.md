@@ -17,13 +17,32 @@ stesso snapshot invece di crearne uno nuovo; passata la finestra si riparte con
 una versione nuova.
 
 Il pulsante **Visualizzazione scheda**, in alto, permette di scegliere **A pagine**,
-**A scorrimento** o **Verticale**. La scelta viene ricordata sul dispositivo. La
+**A scorrimento**, **Verticale** o **Verticale a pagine**. La scelta viene ricordata sul dispositivo. La
 vista a pagine usa tutto lo spazio disponibile, senza zoom né barra inferiore:
 uno swipe orizzontale gira il foglio. La vista a scorrimento mostra i tre fogli
 in una colonna continua e offre zoom, adattamento alla larghezza e barre di
 scorrimento. La vista verticale riorganizza l'intera scheda in sezioni impilate
 pensate per lo smartphone, con barra di salto rapido e incantesimi raggruppati
-per livello. Cambiare modalità conserva le modifiche ai campi, che vengono
+per livello. In **Verticale a pagine** ogni sezione occupa una pagina che si
+può scorrere in verticale. Per cambiare sezione, tocca il titolo nella barra
+o scorri lateralmente. In entrambe le viste verticali, tieni premuto il titolo
+nella barra per disattivare o riattivare la sezione. La scelta vale finché
+la scheda resta aperta e conserva tutti i dati.
+
+Nelle due modalità a pagine, il tachimetro imposta la velocità di transizione
+da istantanea a lenta. La preferenza resta sul dispositivo. Il menu **Aspetto**
+include **E-Ink** e **E-Ink a colori**. Il pulsante **Schermo intero** nasconde
+le barre di sistema fino alla disattivazione o alla chiusura della scheda.
+
+In Daggerheart, tocca **HOPE** nelle viste verticali per leggere l’abilità
+della classe. Il catalogo filtra le carte Dominio per livello del personaggio
+e tiene conto delle scelte extra segnate nei Tier. Le prime cinque carte
+Dominio entrano nel Loadout e le successive nel Vault. Dall’anteprima puoi
+richiamare una carta, scegliere quale sostituire e segnare automaticamente
+lo Stress. Se sei in riposo o hai appena acquisito la carta al passaggio
+di livello, scegli il richiamo gratuito.
+
+Cambiare modalità conserva le modifiche ai campi, che vengono
 salvate automaticamente.
 
 La seconda pagina ospita due riquadri per immagini: il ritratto del personaggio

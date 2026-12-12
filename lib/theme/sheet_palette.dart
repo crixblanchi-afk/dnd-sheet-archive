@@ -29,12 +29,35 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
   final Color accent;
   final Color comment;
   final Color expertise;
+  // La maestria deve restare distinguibile anche senza colore.
+  IconData get expertiseIcon => expertise == text ? Icons.star : Icons.circle;
 
   /// Colori del testo formattato nei campi; `null` lascia quello normale.
   final Color? bold;
   final Color? italic;
   final Color? boldItalic;
 
+  static const eink = SheetPalette(
+    workspace: Colors.white,
+    paper: Colors.white,
+    ink: Colors.black,
+    text: Colors.black,
+    accent: Colors.black,
+    comment: Colors.black,
+    expertise: Colors.black,
+  );
+  static const einkColor = SheetPalette(
+    workspace: Colors.white,
+    paper: Colors.white,
+    ink: Colors.black,
+    text: Colors.black,
+    accent: Color(0xff003d91),
+    comment: Color(0xffa00000),
+    expertise: Color(0xff00602a),
+    bold: Color(0xffa00000),
+    italic: Color(0xff003d91),
+    boldItalic: Color(0xff00602a),
+  );
   static const light = SheetPalette(
     workspace: Color(0xffdedbd2),
     paper: Colors.white,

@@ -1,10 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../controllers/sheet_controller.dart';
+import '../data/sheet_view_preferences.dart';
 import '../models/character.dart';
 import '../models/sheet_field.dart';
 import '../models/vertical_sheet_schema.dart';
@@ -13,6 +10,7 @@ import 'comment_dialog.dart';
 import 'image_field_overlay.dart';
 import 'inline_markdown.dart';
 import 'sheet_ornaments.dart';
+import 'vertical_sections.dart';
 
 /// Scheda personaggio ripensata in verticale per smartphone, con la stessa
 /// grammatica grafica della scheda D&D 5e (cornici a doppio filo, scudo CA,
@@ -26,10 +24,16 @@ class VerticalSheetView extends StatefulWidget {
     super.key,
     required this.controller,
     this.compactLayout = false,
+    this.paged = false,
+    this.speed = PageSpeed.instant,
+    this.hidden,
   });
 
   final SheetController controller;
   final bool compactLayout;
+  final bool paged;
+  final PageSpeed speed;
+  final Set<int>? hidden;
 
   @override
   State<VerticalSheetView> createState() => _VerticalSheetViewState();
@@ -64,25 +68,8 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
 
   static const _totalItemCount = 29;
 
-  final _scrollController = ScrollController();
-  final _sliverKey = GlobalKey();
-  final _activeSection = ValueNotifier<int>(0);
-  late final List<GlobalKey> _sectionKeys = List.generate(
-    _sectionLabels.length,
-    (_) => GlobalKey(),
-  );
-  late final List<GlobalKey> _chipKeys = List.generate(
-    _sectionLabels.length,
-    (_) => GlobalKey(),
-  );
-  late final List<double> _sectionOffsets = List<double>.of(
-    _initialSectionEstimates,
-  );
   late final Set<int> _expandedSpellLevels;
   final Set<int> _showAllSpellRows = {};
-  bool _jumpingToSection = false;
-  double _lastCheckedOffset = double.negativeInfinity;
-
   @override
   void initState() {
     super.initState();
@@ -91,7 +78,7 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
         if (_spellLevelHasData(level)) level.level,
     };
     if (_expandedSpellLevels.isEmpty) _expandedSpellLevels.add(0);
-    _scrollController.addListener(_handleScroll);
+
     widget.controller.addListener(_handleControllerChanged);
   }
 
@@ -142,160 +129,28 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
     return false;
   }
 
-  double? _mountedSectionOffset(int sectionIndex) {
-    var object = _sectionKeys[sectionIndex].currentContext?.findRenderObject();
-    while (object != null) {
-      final parentData = object.parentData;
-      if (parentData is SliverMultiBoxAdaptorParentData) {
-        return parentData.layoutOffset;
-      }
-      object = object.parent;
-    }
-    return null;
-  }
-
-  void _syncMountedSectionOffsets() {
-    for (var i = 0; i < _sectionKeys.length; i++) {
-      final measured = _mountedSectionOffset(i);
-      if (measured != null) _sectionOffsets[i] = measured;
-    }
-  }
-
-  void _handleScroll() {
-    if (_jumpingToSection || !mounted || !_scrollController.hasClients) return;
-    final offset = _scrollController.offset;
-    if ((offset - _lastCheckedOffset).abs() < 20) return;
-    _lastCheckedOffset = offset;
-    _syncMountedSectionOffsets();
-    final threshold = offset + 32;
-    var active = 0;
-    for (var i = 0; i < _sectionOffsets.length; i++) {
-      if (_sectionOffsets[i] <= threshold) {
-        active = i;
-      } else {
-        break;
-      }
-    }
-    if (_activeSection.value != active) {
-      _activeSection.value = active;
-      final chipContext = _chipKeys[active].currentContext;
-      if (chipContext != null) {
-        unawaited(
-          Scrollable.ensureVisible(
-            chipContext,
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOut,
-            alignment: .5,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _jumpToSection(int index) async {
-    _activeSection.value = index;
-    if (!_scrollController.hasClients) return;
-    _jumpingToSection = true;
-    try {
-      final mountedTarget = _sectionKeys[index].currentContext;
-      if (mountedTarget != null) {
-        await Scrollable.ensureVisible(
-          mountedTarget,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          alignment: 0,
-        );
-        _syncMountedSectionOffsets();
-        if (_scrollController.hasClients) {
-          _lastCheckedOffset = _scrollController.offset;
-        }
-        return;
-      }
-
-      // La sezione non è ancora montata dallo SliverList: ci avviciniamo con
-      // la stima (o scorrendo a passi) finché non entra nel cacheExtent, poi
-      // allineiamo al pixel con ensureVisible.
-      for (var step = 0; step < 16 && mounted; step++) {
-        if (!_scrollController.hasClients) return;
-        final pos = _scrollController.position;
-        final desired = _sectionOffsets[index].clamp(
-          pos.minScrollExtent,
-          pos.maxScrollExtent,
-        );
-        _scrollController.jumpTo(desired);
-        await WidgetsBinding.instance.endOfFrame;
-        if (!mounted) return;
-        final ctx = _sectionKeys[index].currentContext;
-        if (ctx != null && ctx.mounted) {
-          await Scrollable.ensureVisible(
-            ctx,
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            alignment: 0,
-          );
-          _syncMountedSectionOffsets();
-          if (_scrollController.hasClients) {
-            _lastCheckedOffset = _scrollController.offset;
-          }
-          return;
-        }
-        // Se la stima era troppo corta/lunga rispetto al contenuto reale,
-        // guardiamo gli indici attualmente montati nello SliverList per
-        // procedere nella direzione esatta.
-        final targetItem = _sectionStartItem[index];
-        final sliver = _sliverKey.currentContext?.findRenderObject();
-        if (sliver is RenderSliverMultiBoxAdaptor &&
-            sliver.firstChild != null &&
-            sliver.lastChild != null) {
-          final firstIdx = sliver.indexOf(sliver.firstChild!);
-          final lastIdx = sliver.indexOf(sliver.lastChild!);
-          if (lastIdx < targetItem) {
-            _sectionOffsets[index] =
-                (_scrollController.offset + pos.viewportDimension * .9).clamp(
-                  pos.minScrollExtent,
-                  pos.maxScrollExtent,
-                );
-          } else if (firstIdx > targetItem) {
-            _sectionOffsets[index] =
-                (_scrollController.offset - pos.viewportDimension * .9).clamp(
-                  pos.minScrollExtent,
-                  pos.maxScrollExtent,
-                );
-          } else {
-            break;
-          }
-        } else {
-          break;
-        }
-      }
-    } finally {
-      _jumpingToSection = false;
-    }
-  }
-
   Widget _buildItem(BuildContext context, int index) {
     final c = widget.controller;
     final Widget content;
     switch (index) {
       case 0:
-        content = _IdentityBannerBlock(key: _sectionKeys[0], controller: c);
+        content = _IdentityBannerBlock(controller: c);
       case 1:
         content = _IdentityMetadataBlock(controller: c);
       case 2:
-        content = _CombatVitalsBlock(key: _sectionKeys[1], controller: c);
+        content = _CombatVitalsBlock(controller: c);
       case 3:
         content = _CombatAttacksBlock(controller: c);
       case 4:
-        content = _AbilitiesTrayBlock(key: _sectionKeys[2], controller: c);
+        content = _AbilitiesTrayBlock(controller: c);
       case 5:
         content = _StatBadgesBlock(controller: c);
       case 6:
         content = _SavingThrowsBlock(controller: c);
       case 7:
-        content = _SkillsSection(key: _sectionKeys[3], controller: c);
+        content = _SkillsSection(controller: c);
       case 8:
         content = _MultilineSheetBlock(
-          key: _sectionKeys[4],
           fieldName: 'Features and Traits',
           caption: 'Privilegi e tratti',
           minLines: 4,
@@ -325,7 +180,7 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
           controller: c,
         );
       case 13:
-        content = _AppearanceBlock(key: _sectionKeys[5], controller: c);
+        content = _AppearanceBlock(controller: c);
       case 14:
         content = _PersonalityBlock(controller: c);
       case 15:
@@ -338,7 +193,7 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
           controller: c,
         );
       case 17:
-        content = _SpellcastingHeaderBlock(key: _sectionKeys[6], controller: c);
+        content = _SpellcastingHeaderBlock(controller: c);
       case >= 18 && <= 27:
         final level = verticalSpellLevels[index - 18];
         content = _SpellLevelCard(
@@ -380,61 +235,23 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
     );
   }
 
+  final _localHidden = <int>{};
   @override
-  Widget build(BuildContext context) {
-    final palette = SheetPalette.of(context);
-    return ColoredBox(
-      color: palette.paper,
-      child: Column(
-        children: [
-          // Spazio riservato ai controlli fluttuanti in alto (Indietro, Vista,
-          // Aspetto, Blocca) così lo scorrimento non passa sotto ai pulsanti.
-          SizedBox(height: widget.compactLayout ? 48 : 64),
-          if (!widget.compactLayout)
-            RepaintBoundary(
-              child: _SectionNavBar(
-                labels: _sectionLabels,
-                chipKeys: _chipKeys,
-                activeSection: _activeSection,
-                onSelect: _jumpToSection,
-              ),
-            ),
-          Expanded(
-            child: CustomScrollView(
-              controller: _scrollController,
-              cacheExtent: 450,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    10,
-                    10,
-                    10,
-                    widget.compactLayout ? 16 : 96,
-                  ),
-                  sliver: SliverList.builder(
-                    key: _sliverKey,
-                    itemCount: _totalItemCount,
-                    addAutomaticKeepAlives: false,
-                    addRepaintBoundaries: true,
-                    itemBuilder: _buildItem,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  Widget build(BuildContext context) => VerticalSections(
+    key: ValueKey(widget.paged),
+    labels: _sectionLabels,
+    starts: _sectionStartItem,
+    estimates: _initialSectionEstimates,
+    itemCount: _totalItemCount,
+    builder: _buildItem,
+    compact: widget.compactLayout,
+    paged: widget.paged,
+    speed: widget.speed,
+    hidden: widget.hidden ?? _localHidden,
+  );
   @override
   void dispose() {
     widget.controller.removeListener(_handleControllerChanged);
-    _scrollController
-      ..removeListener(_handleScroll)
-      ..dispose();
-    _activeSection.dispose();
     super.dispose();
   }
 }
@@ -459,89 +276,8 @@ class _FooterHint extends StatelessWidget {
   }
 }
 
-class _SectionNavBar extends StatelessWidget {
-  const _SectionNavBar({
-    required this.labels,
-    required this.chipKeys,
-    required this.activeSection,
-    required this.onSelect,
-  });
-
-  final List<String> labels;
-  final List<GlobalKey> chipKeys;
-  final ValueListenable<int> activeSection;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = SheetPalette.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.paper,
-        border: Border(
-          top: BorderSide(color: palette.ink.withValues(alpha: .16)),
-          bottom: BorderSide(color: palette.ink.withValues(alpha: .32)),
-        ),
-      ),
-      child: ValueListenableBuilder<int>(
-        valueListenable: activeSection,
-        builder: (context, selectedIndex, _) => SizedBox(
-          height: 40,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: Row(
-              children: [
-                for (var i = 0; i < labels.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  GestureDetector(
-                    key: chipKeys[i],
-                    onTap: () => onSelect(i),
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: i == selectedIndex ? palette.ink : palette.paper,
-                        shape: BeveledRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                          side: BorderSide(
-                            color: palette.ink.withValues(
-                              alpha: i == selectedIndex ? 1 : .42,
-                            ),
-                            width: i == selectedIndex ? 1.3 : 1,
-                          ),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        child: Text(
-                          labels[i],
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                fontFamily: 'RobotoSlab',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: i == selectedIndex
-                                    ? palette.paper
-                                    : palette.ink,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _IdentityBannerBlock extends StatelessWidget {
-  const _IdentityBannerBlock({super.key, required this.controller});
+  const _IdentityBannerBlock({required this.controller});
 
   final SheetController controller;
 
@@ -607,7 +343,7 @@ class _IdentityMetadataBlock extends StatelessWidget {
 }
 
 class _CombatVitalsBlock extends StatelessWidget {
-  const _CombatVitalsBlock({super.key, required this.controller});
+  const _CombatVitalsBlock({required this.controller});
 
   final SheetController controller;
 
@@ -997,7 +733,7 @@ class _DeathSaveRow extends StatelessWidget {
 }
 
 class _AbilitiesTrayBlock extends StatelessWidget {
-  const _AbilitiesTrayBlock({super.key, required this.controller});
+  const _AbilitiesTrayBlock({required this.controller});
 
   final SheetController controller;
 
@@ -1235,7 +971,7 @@ class _SavingThrowCell extends StatelessWidget {
 }
 
 class _SkillsSection extends StatelessWidget {
-  const _SkillsSection({super.key, required this.controller});
+  const _SkillsSection({required this.controller});
 
   final SheetController controller;
 
@@ -1259,7 +995,7 @@ class _SkillsSection extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(Icons.circle, size: 8, color: palette.expertise),
+          Icon(palette.expertiseIcon, size: 10, color: palette.expertise),
           const SizedBox(width: 4),
           Text(
             'Maestria',
@@ -1335,7 +1071,6 @@ class _SkillsSection extends StatelessWidget {
 
 class _MultilineSheetBlock extends StatelessWidget {
   const _MultilineSheetBlock({
-    super.key,
     required this.fieldName,
     required this.caption,
     required this.minLines,
@@ -1422,7 +1157,7 @@ class _EquipmentBlock extends StatelessWidget {
 }
 
 class _AppearanceBlock extends StatelessWidget {
-  const _AppearanceBlock({super.key, required this.controller});
+  const _AppearanceBlock({required this.controller});
 
   final SheetController controller;
 
@@ -1617,7 +1352,7 @@ class _FramedImageField extends StatelessWidget {
 }
 
 class _SpellcastingHeaderBlock extends StatelessWidget {
-  const _SpellcastingHeaderBlock({super.key, required this.controller});
+  const _SpellcastingHeaderBlock({required this.controller});
 
   final SheetController controller;
 
@@ -1738,13 +1473,6 @@ class _SpellLevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = SheetPalette.of(context);
     final filledCount = level.spells.where(slotHasData).length;
-    final totalSlots = level.slotsTotalField == null
-        ? ''
-        : controller.valueFor(level.slotsTotalField!)?.toString() ?? '';
-    final usedSlots = level.slotsExpendedField == null
-        ? ''
-        : controller.valueFor(level.slotsExpendedField!)?.toString() ?? '';
-
     final visibleSlots = <VerticalSpellSlotDef>[];
     if (showAllRows) {
       visibleSlots.addAll(level.spells);
@@ -1782,19 +1510,35 @@ class _SpellLevelCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!expanded &&
-                    (totalSlots.isNotEmpty || usedSlots.isNotEmpty))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Text(
-                      'Slot ${usedSlots.isEmpty ? '0' : usedSlots}/${totalSlots.isEmpty ? '–' : totalSlots}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontFamily: 'RobotoSlab',
-                        fontSize: 10.5,
-                        color: palette.ink.withValues(alpha: .72),
-                      ),
+                if (level.slotsTotalField != null &&
+                    level.slotsExpendedField != null) ...[
+                  SizedBox(
+                    width: 126,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _UnderlinedLabeledField(
+                            fieldName: level.slotsTotalField!,
+                            caption: 'Slot totali',
+                            controller: controller,
+                            textAlign: TextAlign.center,
+                            onChanged: onRowEdited,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: _UnderlinedLabeledField(
+                            fieldName: level.slotsExpendedField!,
+                            caption: 'Slot usati',
+                            controller: controller,
+                            textAlign: TextAlign.center,
+                            onChanged: onRowEdited,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ],
                 if (filledCount > 0)
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
@@ -1831,33 +1575,6 @@ class _SpellLevelCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (level.slotsTotalField != null &&
-                    level.slotsExpendedField != null) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _UnderlinedLabeledField(
-                          fieldName: level.slotsTotalField!,
-                          caption: 'Slot totali',
-                          controller: controller,
-                          textAlign: TextAlign.center,
-                          onChanged: onRowEdited,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _UnderlinedLabeledField(
-                          fieldName: level.slotsExpendedField!,
-                          caption: 'Slot usati',
-                          controller: controller,
-                          textAlign: TextAlign.center,
-                          onChanged: onRowEdited,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                ],
                 for (var i = 0; i < visibleSlots.length; i++) ...[
                   if (i > 0) const SizedBox(height: 2),
                   Row(
@@ -2362,16 +2079,13 @@ class _SheetCheckboxState extends State<_SheetCheckbox> {
                 child: _value == SheetCheckboxValue.unchecked
                     ? null
                     : Center(
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _value == SheetCheckboxValue.expertise
-                                ? palette.expertise
-                                : palette.text,
-                          ),
-                        ),
+                        child: _value == SheetCheckboxValue.expertise
+                            ? Icon(
+                                palette.expertiseIcon,
+                                size: 12,
+                                color: palette.expertise,
+                              )
+                            : Icon(Icons.circle, size: 12, color: palette.text),
                       ),
               ),
               Positioned(

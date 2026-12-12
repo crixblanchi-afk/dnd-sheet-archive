@@ -90,6 +90,7 @@ class DaggerheartCardDef {
     this.coreNumber,
     this.domain,
     this.level,
+    this.recallCost = 0,
     this.className,
     this.tier,
   });
@@ -102,6 +103,7 @@ class DaggerheartCardDef {
   final String searchText;
   final String? domain;
   final int? level;
+  final int recallCost;
   final String? className;
   final String? tier;
 
@@ -146,6 +148,7 @@ class DaggerheartCardDef {
         asset: json['asset']! as String,
         searchText: json['searchText'] as String? ?? '',
         domain: json['domain'] as String?,
+        recallCost: (json['recallCost'] as num?)?.toInt() ?? 0,
         level: (json['level'] as num?)?.toInt(),
         className: json['className'] as String?,
         tier: json['tier'] as String?,

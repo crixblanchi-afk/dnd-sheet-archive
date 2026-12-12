@@ -37,10 +37,12 @@ void main() {
     addTearDown(scrolled.dispose);
     expect(scrolled.mode, SheetViewMode.scroll);
 
+    await preferences.setSpeed(PageSpeed.slow);
     await preferences.setMode(SheetViewMode.pages);
     final paged = await SheetViewPreferences.open(database);
     addTearDown(paged.dispose);
     expect(paged.mode, SheetViewMode.pages);
+    expect(paged.speed, PageSpeed.slow);
   });
 
   test('unknown saved view mode falls back to pages', () async {

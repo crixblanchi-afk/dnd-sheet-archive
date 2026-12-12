@@ -186,6 +186,7 @@ class DndSheetArchiveApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: _appTheme(
         Brightness.light,
+        scheme: themePreferences.theme,
         colored: themePreferences.theme.colored,
       ),
       darkTheme: _appTheme(
@@ -205,22 +206,42 @@ class DndSheetArchiveApp extends StatelessWidget {
   );
 }
 
-ThemeData _appTheme(Brightness brightness, {bool colored = false}) => ThemeData(
+ThemeData _appTheme(
+  Brightness brightness, {
+  bool colored = false,
+  AppTheme? scheme,
+}) => ThemeData(
   brightness: brightness,
   extensions: [
-    switch ((brightness, colored)) {
-      (Brightness.light, false) => SheetPalette.light,
-      (Brightness.dark, false) => SheetPalette.dark,
-      (Brightness.light, true) => SheetPalette.lightColored,
-      (Brightness.dark, true) => SheetPalette.darkColored,
-    },
+    if (scheme == AppTheme.eink)
+      SheetPalette.eink
+    else if (scheme == AppTheme.einkColor)
+      SheetPalette.einkColor
+    else
+      switch ((brightness, colored)) {
+        (Brightness.light, false) => SheetPalette.light,
+        (Brightness.dark, false) => SheetPalette.dark,
+        (Brightness.light, true) => SheetPalette.lightColored,
+        (Brightness.dark, true) => SheetPalette.darkColored,
+      },
   ],
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: brightness == Brightness.dark
-        ? const Color(0xffe5bd78)
-        : const Color(0xff7b1f1f),
-    brightness: brightness,
-  ),
+  colorScheme: scheme == AppTheme.eink || scheme == AppTheme.einkColor
+      ? ColorScheme.fromSeed(
+          seedColor: const Color(0xff003d91),
+          dynamicSchemeVariant: scheme == AppTheme.eink
+              ? DynamicSchemeVariant.monochrome
+              : DynamicSchemeVariant.fidelity,
+          contrastLevel: 1,
+          surface: Colors.white,
+          onSurface: Colors.black,
+          shadow: Colors.transparent,
+        )
+      : ColorScheme.fromSeed(
+          seedColor: brightness == Brightness.dark
+              ? const Color(0xffe5bd78)
+              : const Color(0xff7b1f1f),
+          brightness: brightness,
+        ),
   useMaterial3: true,
   visualDensity: VisualDensity.adaptivePlatformDensity,
 );

@@ -5,11 +5,36 @@ import 'package:sembast/sembast.dart';
 enum SheetViewMode {
   pages('A pagine'),
   scroll('A scorrimento'),
-  vertical('Verticale');
+  vertical('Verticale'),
+  verticalPages('Verticale a pagine');
+
+  bool get isVertical => this == vertical || this == verticalPages;
 
   const SheetViewMode(this.label);
 
   final String label;
+}
+
+enum PageSpeed {
+  instant('Istantanea', 0),
+  fast('Rapida', 140),
+  normal('Normale', 300),
+  slow('Lenta', 550);
+
+  const PageSpeed(this.label, this.ms);
+  final String label;
+  final int ms;
+  void go(PageController controller, int page) {
+    if (ms == 0) {
+      controller.jumpToPage(page);
+    } else {
+      controller.animateToPage(
+        page,
+        duration: Duration(milliseconds: ms),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
 }
 
 /// Preferenza locale: non fa parte delle schede o dei backup su Drive.
@@ -27,6 +52,14 @@ class SheetViewPreferences extends ChangeNotifier {
   SheetViewMode _mode;
   Future<void> _writeTail = Future<void>.value();
 
+  PageSpeed _speed = PageSpeed.instant;
+  PageSpeed get speed => _speed;
+  Future<void> setSpeed(PageSpeed speed) {
+    _speed = speed;
+    notifyListeners();
+    return _save('page_speed', speed.name);
+  }
+
   SheetViewMode get mode => _mode;
 
   static Future<SheetViewPreferences> open(Database database) async {
@@ -35,7 +68,12 @@ class SheetViewPreferences extends ChangeNotifier {
       (mode) => mode.name == saved,
       orElse: () => SheetViewMode.pages,
     );
-    return SheetViewPreferences._(database, mode);
+    final speed = await _store.record('page_speed').get(database);
+    return SheetViewPreferences._(database, mode)
+      .._speed = PageSpeed.values.firstWhere(
+        (v) => v.name == speed,
+        orElse: () => PageSpeed.instant,
+      );
   }
 
   Future<void> setMode(SheetViewMode mode) {
@@ -43,16 +81,20 @@ class SheetViewPreferences extends ChangeNotifier {
       _mode = mode;
       notifyListeners();
     }
+    return _save(_recordKey, mode.name);
+  }
+
+  Future<void> _save(String key, String value) {
     final database = _database;
     if (database == null) return Future<void>.value();
     // Scritture in ordine anche con cambi rapidi; un errore non blocca i
     // tentativi successivi e viene comunicato al selettore.
     _writeTail = _writeTail.then<void>(
       (_) async {
-        await _store.record(_recordKey).put(database, mode.name);
+        await _store.record(key).put(database, value);
       },
       onError: (Object _, StackTrace _) async {
-        await _store.record(_recordKey).put(database, mode.name);
+        await _store.record(key).put(database, value);
       },
     );
     return _writeTail;

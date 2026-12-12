@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../controllers/sheet_controller.dart';
+import '../data/sheet_view_preferences.dart';
 import '../models/daggerheart_card.dart';
 import '../models/game_system.dart';
 import '../models/sheet_field.dart';
@@ -14,6 +13,7 @@ import 'daggerheart_cards_page.dart';
 import 'image_field_overlay.dart';
 import 'inline_markdown.dart';
 import 'sheet_ornaments.dart';
+import 'vertical_sections.dart';
 
 const _dhTraits = [
   (key: 'Agility', label: 'Agility', actions: 'Sprint · Leap · Maneuver'),
@@ -36,7 +36,7 @@ const _dhHopeFeatures = <DaggerheartClass, String>{
   DaggerheartClass.guardian:
       'Frontline Tank: spendi 3 Hope per recuperare 2 Armor Slot.',
   DaggerheartClass.ranger:
-      'Hold Them Off: spendi 3 Hope su un attacco riuscito per colpire altri 2 avversari a portata.',
+      'Hold Them Off: spendi 3 Hope dopo un attacco riuscito con un’arma per usare lo stesso tiro contro altri 2 avversari a portata.',
   DaggerheartClass.rogue:
       'Rogue’s Dodge: spendi 3 Hope per +2 Evasion finché un attacco non ti colpisce o fino al riposo.',
   DaggerheartClass.seraph:
@@ -137,11 +137,17 @@ class DaggerheartVerticalSheetView extends StatefulWidget {
     required this.controller,
     required this.onManageCards,
     this.compactLayout = false,
+    this.paged = false,
+    this.speed = PageSpeed.instant,
+    this.hidden,
   });
 
   final SheetController controller;
   final VoidCallback onManageCards;
   final bool compactLayout;
+  final bool paged;
+  final PageSpeed speed;
+  final Set<int>? hidden;
 
   @override
   State<DaggerheartVerticalSheetView> createState() =>
@@ -150,20 +156,11 @@ class DaggerheartVerticalSheetView extends StatefulWidget {
 
 class _DaggerheartVerticalSheetViewState
     extends State<DaggerheartVerticalSheetView> {
-  final _scrollController = ScrollController();
-  final _sliverKey = GlobalKey();
-  final _activeSection = ValueNotifier<int>(0);
   late final List<_SectionSpec> _sections;
-  late final List<GlobalKey> _sectionKeys;
-  late final List<GlobalKey> _chipKeys;
-  late final List<double> _sectionOffsets;
   late final List<Widget Function(BuildContext)> _itemBuilders;
   List<DaggerheartCardDef>? _catalog;
   final Set<String> _expandedSections = {};
   final Map<String, int> _extraRevealedRows = {};
-  bool _jumpingToSection = false;
-  double _lastCheckedOffset = double.negativeInfinity;
-
   DaggerheartClass get _cls =>
       widget.controller.character.daggerheartClass ?? DaggerheartClass.blank;
 
@@ -228,7 +225,7 @@ class _DaggerheartVerticalSheetViewState
       _expandedSections.add('inv_weapon_2');
     }
     _buildSections();
-    _scrollController.addListener(_handleScroll);
+
     widget.controller.addListener(_handleControllerChanged);
   }
 
@@ -345,9 +342,6 @@ class _DaggerheartVerticalSheetViewState
 
     _sections = sections;
     _itemBuilders = items;
-    _sectionKeys = List.generate(sections.length, (_) => GlobalKey());
-    _chipKeys = List.generate(sections.length, (_) => GlobalKey());
-    _sectionOffsets = List.generate(sections.length, (i) => i * 320.0);
   }
 
   void _handleControllerChanged() {
@@ -364,136 +358,7 @@ class _DaggerheartVerticalSheetViewState
     }
   }
 
-  double? _mountedSectionOffset(int sectionIndex) {
-    var object = _sectionKeys[sectionIndex].currentContext?.findRenderObject();
-    while (object != null) {
-      final parentData = object.parentData;
-      if (parentData is SliverMultiBoxAdaptorParentData) {
-        return parentData.layoutOffset;
-      }
-      object = object.parent;
-    }
-    return null;
-  }
-
-  void _syncMountedSectionOffsets() {
-    for (var i = 0; i < _sectionKeys.length; i++) {
-      final measured = _mountedSectionOffset(i);
-      if (measured != null) _sectionOffsets[i] = measured;
-    }
-  }
-
-  void _handleScroll() {
-    if (_jumpingToSection || !mounted || !_scrollController.hasClients) return;
-    final offset = _scrollController.offset;
-    if ((offset - _lastCheckedOffset).abs() < 20) return;
-    _lastCheckedOffset = offset;
-    _syncMountedSectionOffsets();
-    final threshold = offset + 32;
-    var active = 0;
-    for (var i = 0; i < _sectionOffsets.length; i++) {
-      if (_sectionOffsets[i] <= threshold) {
-        active = i;
-      } else {
-        break;
-      }
-    }
-    if (_activeSection.value != active) {
-      _activeSection.value = active;
-      final chipContext = _chipKeys[active].currentContext;
-      if (chipContext != null) {
-        unawaited(
-          Scrollable.ensureVisible(
-            chipContext,
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOut,
-            alignment: .5,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _jumpToSection(int index) async {
-    _activeSection.value = index;
-    if (!_scrollController.hasClients) return;
-    _jumpingToSection = true;
-    try {
-      final mountedTarget = _sectionKeys[index].currentContext;
-      if (mountedTarget != null) {
-        await Scrollable.ensureVisible(
-          mountedTarget,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          alignment: 0,
-        );
-        _syncMountedSectionOffsets();
-        if (_scrollController.hasClients) {
-          _lastCheckedOffset = _scrollController.offset;
-        }
-        return;
-      }
-      for (var step = 0; step < 16 && mounted; step++) {
-        if (!_scrollController.hasClients) return;
-        final pos = _scrollController.position;
-        final desired = _sectionOffsets[index].clamp(
-          pos.minScrollExtent,
-          pos.maxScrollExtent,
-        );
-        _scrollController.jumpTo(desired);
-        await WidgetsBinding.instance.endOfFrame;
-        if (!mounted) return;
-        final ctx = _sectionKeys[index].currentContext;
-        if (ctx != null && ctx.mounted) {
-          await Scrollable.ensureVisible(
-            ctx,
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            alignment: 0,
-          );
-          _syncMountedSectionOffsets();
-          if (_scrollController.hasClients) {
-            _lastCheckedOffset = _scrollController.offset;
-          }
-          return;
-        }
-        final targetItem = _sections[index].startIndex;
-        final sliver = _sliverKey.currentContext?.findRenderObject();
-        if (sliver is RenderSliverMultiBoxAdaptor &&
-            sliver.firstChild != null &&
-            sliver.lastChild != null) {
-          final firstIdx = sliver.indexOf(sliver.firstChild!);
-          final lastIdx = sliver.indexOf(sliver.lastChild!);
-          if (lastIdx < targetItem) {
-            _sectionOffsets[index] =
-                (_scrollController.offset + pos.viewportDimension * .9).clamp(
-                  pos.minScrollExtent,
-                  pos.maxScrollExtent,
-                );
-          } else if (firstIdx > targetItem) {
-            _sectionOffsets[index] =
-                (_scrollController.offset - pos.viewportDimension * .9).clamp(
-                  pos.minScrollExtent,
-                  pos.maxScrollExtent,
-                );
-          } else {
-            break;
-          }
-        } else {
-          break;
-        }
-      }
-    } finally {
-      _jumpingToSection = false;
-    }
-  }
-
   Widget _buildItem(BuildContext context, int index) {
-    final sectionIndex = _sections.indexWhere((s) => s.startIndex == index);
-    Widget content = _itemBuilders[index](context);
-    if (sectionIndex >= 0) {
-      content = KeyedSubtree(key: _sectionKeys[sectionIndex], child: content);
-    }
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
@@ -501,65 +366,29 @@ class _DaggerheartVerticalSheetViewState
           padding: EdgeInsets.only(
             bottom: index == _itemBuilders.length - 1 ? 0 : 10,
           ),
-          child: content,
+          child: _itemBuilders[index](context),
         ),
       ),
     );
   }
 
+  final _localHidden = <int>{};
   @override
-  Widget build(BuildContext context) {
-    final palette = SheetPalette.of(context);
-    return ColoredBox(
-      color: palette.paper,
-      child: Column(
-        children: [
-          SizedBox(height: widget.compactLayout ? 48 : 64),
-          if (!widget.compactLayout)
-            RepaintBoundary(
-              child: _SectionNavBar(
-                labels: [for (final section in _sections) section.label],
-                chipKeys: _chipKeys,
-                activeSection: _activeSection,
-                onSelect: _jumpToSection,
-              ),
-            ),
-          Expanded(
-            child: CustomScrollView(
-              controller: _scrollController,
-              cacheExtent: 450,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    10,
-                    10,
-                    10,
-                    widget.compactLayout ? 16 : 96,
-                  ),
-                  sliver: SliverList.builder(
-                    key: _sliverKey,
-                    itemCount: _itemBuilders.length,
-                    addAutomaticKeepAlives: false,
-                    addRepaintBoundaries: true,
-                    itemBuilder: _buildItem,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  Widget build(BuildContext context) => VerticalSections(
+    key: ValueKey(widget.paged),
+    labels: [for (final s in _sections) s.label],
+    starts: [for (final s in _sections) s.startIndex],
+    estimates: List.generate(_sections.length, (i) => i * 320.0),
+    itemCount: _itemBuilders.length,
+    builder: _buildItem,
+    compact: widget.compactLayout,
+    paged: widget.paged,
+    speed: widget.speed,
+    hidden: widget.hidden ?? _localHidden,
+  );
   @override
   void dispose() {
     widget.controller.removeListener(_handleControllerChanged);
-    _scrollController
-      ..removeListener(_handleScroll)
-      ..dispose();
-    _activeSection.dispose();
     super.dispose();
   }
 }
@@ -571,87 +400,6 @@ bool _dhHasValue(SheetController c, String fieldName) =>
 bool _dhIsChecked(SheetController c, String fieldName) =>
     SheetCheckboxValue.fromStored(c.valueFor(fieldName)) !=
     SheetCheckboxValue.unchecked;
-
-class _SectionNavBar extends StatelessWidget {
-  const _SectionNavBar({
-    required this.labels,
-    required this.chipKeys,
-    required this.activeSection,
-    required this.onSelect,
-  });
-
-  final List<String> labels;
-  final List<GlobalKey> chipKeys;
-  final ValueListenable<int> activeSection;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = SheetPalette.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.paper,
-        border: Border(
-          top: BorderSide(color: palette.ink.withValues(alpha: .16)),
-          bottom: BorderSide(color: palette.ink.withValues(alpha: .32)),
-        ),
-      ),
-      child: ValueListenableBuilder<int>(
-        valueListenable: activeSection,
-        builder: (context, selectedIndex, _) => SizedBox(
-          height: 38,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: Row(
-              children: [
-                for (var i = 0; i < labels.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  GestureDetector(
-                    key: chipKeys[i],
-                    onTap: () => onSelect(i),
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: i == selectedIndex ? palette.ink : palette.paper,
-                        shape: BeveledRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                          side: BorderSide(
-                            color: palette.ink.withValues(
-                              alpha: i == selectedIndex ? 1 : .42,
-                            ),
-                            width: i == selectedIndex ? 1.3 : 1,
-                          ),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          labels[i],
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                fontFamily: 'RobotoSlab',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: i == selectedIndex
-                                    ? palette.paper
-                                    : palette.ink,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Testata compatta: Nome + badge Livello affiancati, e sotto Heritage,
 /// Subclass e Pronomi ben proporzionati.
@@ -1027,25 +775,14 @@ class _DefenseAndVitalsBlock extends StatelessWidget {
                 Divider(height: 14, color: palette.ink.withValues(alpha: .18)),
                 _VitalTrackerRow(
                   label: 'HOPE',
+                  hint: hopeFeature,
                   count: 6,
                   fieldPrefix: 'DH_Hope_',
                   shape: _SlotShape.diamond,
                   controller: controller,
                   onChanged: onFieldEdited,
                 ),
-                if (hopeFeature != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    hopeFeature,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontFamily: 'RobotoSlab',
-                      fontSize: 10.5,
-                      height: 1.3,
-                      color: palette.ink.withValues(alpha: .72),
-                    ),
-                  ),
-                ] else if (daggerheartClass == DaggerheartClass.blank) ...[
-                  const SizedBox(height: 6),
+                if (hopeFeature == null) ...[
                   _UnderlinedField(
                     fieldName: 'DH_HopeFeature',
                     caption: 'Hope Feature',
@@ -1118,6 +855,7 @@ class _VitalTrackerRow extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.hardMax,
+    this.hint,
     this.decrementKey,
     this.incrementKey,
     this.onMaxChanged,
@@ -1130,6 +868,7 @@ class _VitalTrackerRow extends StatelessWidget {
   final SheetController controller;
   final VoidCallback onChanged;
   final int? hardMax;
+  final String? hint;
   final Key? decrementKey;
   final Key? incrementKey;
   final ValueChanged<int>? onMaxChanged;
@@ -1149,16 +888,36 @@ class _VitalTrackerRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontFamily: 'RobotoSlab',
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: .6,
-                  color: palette.ink,
+              if (hint != null)
+                Tooltip(
+                  message: hint!,
+                  triggerMode: TooltipTriggerMode.tap,
+                  showDuration: const Duration(seconds: 7),
+                  child: Row(
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Icon(Icons.info_outline, size: 14, color: palette.ink),
+                    ],
+                  ),
+                )
+              else
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontFamily: 'RobotoSlab',
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .6,
+                    color: palette.ink,
+                  ),
                 ),
-              ),
               Text(
                 '$checked / $count',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -3171,9 +2930,9 @@ class _SelectedCardsBlock extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 148,
-                mainAxisSpacing: 8,
+                mainAxisSpacing: 4,
                 crossAxisSpacing: 8,
-                childAspectRatio: 0.65,
+                childAspectRatio: 0.68,
               ),
               itemCount: selectedCards.length,
               itemBuilder: (context, index) {
@@ -3206,7 +2965,7 @@ class _SelectedCardsBlock extends StatelessWidget {
                               children: [
                                 Image.asset(
                                   card.asset,
-                                  fit: BoxFit.cover,
+                                  fit: BoxFit.contain,
                                   cacheWidth: 260,
                                 ),
                                 if (isVault)
