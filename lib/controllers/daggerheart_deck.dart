@@ -1,5 +1,6 @@
 import '../models/daggerheart_card.dart';
 import '../models/sheet_field.dart';
+import 'daggerheart_vitals.dart';
 import 'sheet_controller.dart';
 
 /// Le scelte già salvate restano accessibili anche dopo una riduzione di livello.
@@ -38,10 +39,7 @@ class DaggerheartDeck {
       )
       .toList();
   List<String> get freeStress {
-    final max =
-        (int.tryParse(controller.valueFor('DH_Stress_Max')?.toString() ?? '') ??
-                6)
-            .clamp(1, 12);
+    final max = controller.stressMax;
     return [
       for (var i = 1; i <= max; i++)
         if (!_checked('DH_Stress_$i')) 'DH_Stress_$i',

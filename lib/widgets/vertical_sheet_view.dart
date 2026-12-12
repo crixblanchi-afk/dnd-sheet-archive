@@ -45,13 +45,13 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
     'Combattimento',
     'Caratteristiche',
     'Abilità',
+    'Incantesimi',
     'Tratti & Zaino',
     'Storia',
-    'Incantesimi',
   ];
 
   // Indice del primo blocco nello SliverList per ciascuna delle 7 sezioni.
-  static const _sectionStartItem = [0, 2, 4, 7, 8, 13, 17];
+  static const _sectionStartItem = [0, 2, 4, 7, 8, 19, 24];
 
   // Stime iniziali in pixel per saltare rapidamente a sezioni non ancora
   // montate dallo SliverList; vengono sostituite dagli offset reali appena
@@ -62,8 +62,8 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
     920.0,
     1580.0,
     2280.0,
-    3150.0,
-    4350.0,
+    3100.0,
+    3970.0,
   ];
 
   static const _totalItemCount = 29;
@@ -150,52 +150,9 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
       case 7:
         content = _SkillsSection(controller: c);
       case 8:
-        content = _MultilineSheetBlock(
-          fieldName: 'Features and Traits',
-          caption: 'Privilegi e tratti',
-          minLines: 4,
-          controller: c,
-        );
-      case 9:
-        content = _MultilineSheetBlock(
-          fieldName: 'Feat+Traits',
-          caption: 'Privilegi e tratti aggiuntivi',
-          minLines: 3,
-          controller: c,
-        );
-      case 10:
-        content = _MultilineSheetBlock(
-          fieldName: 'ProficienciesLang',
-          caption: 'Altre competenze e linguaggi',
-          minLines: 3,
-          controller: c,
-        );
-      case 11:
-        content = _EquipmentBlock(controller: c);
-      case 12:
-        content = _MultilineSheetBlock(
-          fieldName: 'Treasure',
-          caption: 'Tesoro',
-          minLines: 3,
-          controller: c,
-        );
-      case 13:
-        content = _AppearanceBlock(controller: c);
-      case 14:
-        content = _PersonalityBlock(controller: c);
-      case 15:
-        content = _AlliesBlock(controller: c);
-      case 16:
-        content = _MultilineSheetBlock(
-          fieldName: 'Backstory',
-          caption: 'Storia del personaggio',
-          minLines: 5,
-          controller: c,
-        );
-      case 17:
         content = _SpellcastingHeaderBlock(controller: c);
-      case >= 18 && <= 27:
-        final level = verticalSpellLevels[index - 18];
+      case >= 9 && <= 18:
+        final level = verticalSpellLevels[index - 9];
         content = _SpellLevelCard(
           level: level,
           controller: c,
@@ -214,12 +171,55 @@ class _VerticalSheetViewState extends State<VerticalSheetView> {
           }),
           onRowEdited: () => setState(() {}),
         );
+      case 19:
+        content = _MultilineSheetBlock(
+          fieldName: 'Features and Traits',
+          caption: 'Privilegi e tratti',
+          minLines: 4,
+          controller: c,
+        );
+      case 20:
+        content = _MultilineSheetBlock(
+          fieldName: 'Feat+Traits',
+          caption: 'Privilegi e tratti aggiuntivi',
+          minLines: 3,
+          controller: c,
+        );
+      case 21:
+        content = _MultilineSheetBlock(
+          fieldName: 'ProficienciesLang',
+          caption: 'Altre competenze e linguaggi',
+          minLines: 3,
+          controller: c,
+        );
+      case 22:
+        content = _EquipmentBlock(controller: c);
+      case 23:
+        content = _MultilineSheetBlock(
+          fieldName: 'Treasure',
+          caption: 'Tesoro',
+          minLines: 3,
+          controller: c,
+        );
+      case 24:
+        content = _AppearanceBlock(controller: c);
+      case 25:
+        content = _PersonalityBlock(controller: c);
+      case 26:
+        content = _AlliesBlock(controller: c);
+      case 27:
+        content = _MultilineSheetBlock(
+          fieldName: 'Backstory',
+          caption: 'Storia del personaggio',
+          minLines: 5,
+          controller: c,
+        );
       default:
         content = const _FooterHint();
     }
 
     final bottomGap = switch (index) {
-      1 || 3 || 6 || 7 || 12 || 16 => 14.0,
+      1 || 3 || 6 || 7 || 18 || 23 => 14.0,
       28 => 0.0,
       _ => 10.0,
     };

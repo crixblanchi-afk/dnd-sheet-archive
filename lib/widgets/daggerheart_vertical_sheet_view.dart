@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
+import '../controllers/daggerheart_vitals.dart';
 import '../controllers/sheet_controller.dart';
 import '../data/sheet_view_preferences.dart';
 import '../models/daggerheart_card.dart';
 import '../models/game_system.dart';
 import '../models/sheet_field.dart';
 import '../theme/sheet_palette.dart';
+import 'daggerheart_card_art.dart';
 import 'comment_dialog.dart';
 import 'daggerheart_cards_page.dart';
 import 'image_field_overlay.dart';
@@ -243,15 +246,12 @@ class _DaggerheartVerticalSheetViewState
       (_) => _IdentityBlock(controller: c, daggerheartClass: _cls),
     ]);
 
-    addSection('Salute', [
+    addSection('Salute e Tratti', [
       (_) => _DefenseAndVitalsBlock(
         controller: c,
         daggerheartClass: _cls,
         onFieldEdited: _onFieldEdited,
       ),
-    ]);
-
-    addSection('Tratti', [
       (_) => _TraitsBlock(controller: c),
       (_) => _ExperienceBlock(
         controller: c,
@@ -260,7 +260,14 @@ class _DaggerheartVerticalSheetViewState
         onHideEmpty: () => _hideEmptyRows('experience'),
         onFieldEdited: _onFieldEdited,
       ),
-      (_) => _GoldBarBlock(controller: c, onFieldEdited: _onFieldEdited),
+    ]);
+
+    addSection('Card', [
+      (_) => _SelectedCardsBlock(
+        controller: c,
+        catalog: _catalog,
+        onManageCards: widget.onManageCards,
+      ),
     ]);
 
     addSection('Equip', [
@@ -274,15 +281,8 @@ class _DaggerheartVerticalSheetViewState
       ),
     ]);
 
-    addSection('Card', [
-      (_) => _SelectedCardsBlock(
-        controller: c,
-        catalog: _catalog,
-        onManageCards: widget.onManageCards,
-      ),
-    ]);
-
     addSection('Zaino', [
+      (_) => _GoldBarBlock(controller: c, onFieldEdited: _onFieldEdited),
       (_) => _InventoryMultilineBlock(
         controller: c,
         showWeapon1:
@@ -723,13 +723,7 @@ class _DefenseAndVitalsBlock extends StatelessWidget {
                 Divider(height: 14, color: palette.ink.withValues(alpha: .18)),
                 _VitalTrackerRow(
                   label: 'HP',
-                  count: _effectiveVitalMax(
-                    controller: controller,
-                    maxFieldName: 'DH_HP_Max',
-                    slotPrefix: 'DH_HP_',
-                    defaultMax: daggerheartClass.startingHp,
-                    hardMax: 12,
-                  ),
+                  count: controller.hpMax,
                   hardMax: 12,
                   fieldPrefix: 'DH_HP_',
                   shape: _SlotShape.box,
@@ -749,13 +743,7 @@ class _DefenseAndVitalsBlock extends StatelessWidget {
                 const SizedBox(height: 6),
                 _VitalTrackerRow(
                   label: 'STRESS',
-                  count: _effectiveVitalMax(
-                    controller: controller,
-                    maxFieldName: 'DH_Stress_Max',
-                    slotPrefix: 'DH_Stress_',
-                    defaultMax: daggerheartClass.startingStress,
-                    hardMax: 12,
-                  ),
+                  count: controller.stressMax,
                   hardMax: 12,
                   fieldPrefix: 'DH_Stress_',
                   shape: _SlotShape.box,
@@ -804,28 +792,6 @@ int _countChecked(SheetController c, String prefix, int count) {
     if (_dhIsChecked(c, '$prefix$i')) total++;
   }
   return total;
-}
-
-int _highestCheckedSlot(SheetController c, String prefix, int hardMax) {
-  var highest = 0;
-  for (var i = 1; i <= hardMax; i++) {
-    if (_dhIsChecked(c, '$prefix$i')) highest = i;
-  }
-  return highest;
-}
-
-int _effectiveVitalMax({
-  required SheetController controller,
-  required String maxFieldName,
-  required String slotPrefix,
-  required int defaultMax,
-  required int hardMax,
-}) {
-  final raw = controller.valueFor(maxFieldName)?.toString().trim();
-  final parsed = raw == null ? null : int.tryParse(raw);
-  final configured = (parsed ?? defaultMax).clamp(1, hardMax);
-  final highest = _highestCheckedSlot(controller, slotPrefix, hardMax);
-  return highest > configured ? highest : configured;
 }
 
 void _setVitalMax({
@@ -2924,16 +2890,15 @@ class _SelectedCardsBlock extends StatelessWidget {
             ],
           ),
           if (selectedCards.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            GridView.builder(
+            const SizedBox(height: 4),
+            MasonryGridView.extent(
+              padding: EdgeInsets.zero,
+              primary: false,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 148,
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.68,
-              ),
+              maxCrossAxisExtent: 148,
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 6,
               itemCount: selectedCards.length,
               itemBuilder: (context, index) {
                 final card = selectedCards[index];
@@ -2959,58 +2924,37 @@ class _SelectedCardsBlock extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.asset(
-                                  card.asset,
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 260,
-                                ),
-                                if (isVault)
-                                  Positioned(
-                                    right: 4,
-                                    bottom: 4,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 5,
-                                          vertical: 1,
-                                        ),
-                                        child: Text(
-                                          'Vault',
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.labelSmall,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                          DaggerheartCardArt(card: card, cacheWidth: 300),
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
                               vertical: 4,
                             ),
-                            child: Text(
-                              card.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    fontFamily: 'RobotoSlab',
-                                    fontWeight: FontWeight.w700,
-                                    color: palette.ink,
-                                  ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  card.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        fontFamily: 'RobotoSlab',
+                                        fontWeight: FontWeight.w700,
+                                        color: palette.ink,
+                                      ),
+                                ),
+                                Text(
+                                  isVault
+                                      ? 'Vault · ${card.compactSubtitle}'
+                                      : card.compactSubtitle,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        fontSize: 10,
+                                        color: palette.ink,
+                                      ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

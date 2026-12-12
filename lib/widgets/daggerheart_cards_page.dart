@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../controllers/sheet_controller.dart';
 import '../controllers/daggerheart_deck.dart';
 import '../models/daggerheart_card.dart';
 import '../models/game_system.dart';
 import '../theme/sheet_palette.dart';
+import 'daggerheart_card_art.dart';
 
 void _report(BuildContext context, String? message) {
   if (message == null) return;
@@ -96,132 +98,141 @@ Future<void> showDaggerheartCardPreviewDialog({
   required SheetController controller,
   required DaggerheartCardDef card,
 }) {
+  bool original = false;
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => ListenableBuilder(
-      listenable: Listenable.merge([controller, controller.lockedState]),
-      builder: (context, _) {
-        final locked = controller.locked;
-        final deck = DaggerheartDeck(
-          controller,
-          DaggerheartCardDef.cachedCatalog ?? [card],
-        );
-        final state = controller.cardStateFor(card.id);
-        final isDomain = card.category == DaggerheartCardCategory.domain;
-        return Dialog(
-          key: const ValueKey('dh-card-preview-dialog'),
-          insetPadding: const EdgeInsets.all(16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460, maxHeight: 740),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              card.title,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            Text(
-                              isDomain
-                                  ? '${card.subtitle} · Richiamo ${card.recallCost} Stress'
-                                  : card.subtitle,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, refresh) => ListenableBuilder(
+        listenable: Listenable.merge([controller, controller.lockedState]),
+        builder: (context, _) {
+          final locked = controller.locked;
+          final deck = DaggerheartDeck(
+            controller,
+            DaggerheartCardDef.cachedCatalog ?? [card],
+          );
+          final state = controller.cardStateFor(card.id);
+          final isDomain = card.category == DaggerheartCardCategory.domain;
+          return Dialog(
+            key: const ValueKey('dh-card-preview-dialog'),
+            insetPadding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460, maxHeight: 740),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                card.title,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                isDomain
+                                    ? '${card.subtitle} · Richiamo ${card.recallCost} Stress'
+                                    : card.subtitle,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Chiudi',
-                        onPressed: () => Navigator.pop(dialogContext),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Flexible(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: InteractiveViewer(
-                        minScale: 1,
-                        maxScale: 3.5,
-                        child: Center(
-                          child: AspectRatio(
-                            aspectRatio: 5 / 7,
-                            child: Image.asset(
-                              card.asset,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.medium,
-                            ),
+                        IconButton(
+                          tooltip: original
+                              ? 'Vista compatta'
+                              : 'Carta originale',
+                          icon: Icon(original ? Icons.compress : Icons.expand),
+                          onPressed: () => refresh(() => original = !original),
+                        ),
+                        IconButton(
+                          tooltip: 'Chiudi',
+                          onPressed: () => Navigator.pop(dialogContext),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Flexible(
+                      child: Align(
+                        heightFactor: 1,
+                        child: AspectRatio(
+                          aspectRatio: original
+                              ? 5 / 7
+                              : card.compactAspectRatio,
+                          child: InteractiveViewer(
+                            key: ValueKey(original),
+                            minScale: 1,
+                            maxScale: 3.5,
+                            child: original
+                                ? Image.asset(card.asset, fit: BoxFit.contain)
+                                : DaggerheartCardArt(card: card),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (isDomain && state.isSelected)
-                        OutlinedButton.icon(
+                    const SizedBox(height: 6),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (isDomain && state.isSelected)
+                          OutlinedButton.icon(
+                            onPressed: locked
+                                ? null
+                                : () {
+                                    if (state == DaggerheartCardState.vault) {
+                                      _recall(context, deck, card);
+                                    } else {
+                                      controller.setCardState(
+                                        card.id,
+                                        DaggerheartCardState.vault,
+                                      );
+                                    }
+                                  },
+                            icon: Icon(
+                              state == DaggerheartCardState.vault
+                                  ? Icons.bolt_outlined
+                                  : Icons.inventory_2_outlined,
+                            ),
+                            label: Text(
+                              state == DaggerheartCardState.vault
+                                  ? 'Richiama dal Vault'
+                                  : 'Sposta in Vault',
+                            ),
+                          ),
+                        FilledButton.icon(
                           onPressed: locked
                               ? null
                               : () {
-                                  if (state == DaggerheartCardState.vault) {
-                                    _recall(context, deck, card);
-                                  } else {
-                                    controller.setCardState(
-                                      card.id,
-                                      DaggerheartCardState.vault,
-                                    );
-                                  }
+                                  final message = deck.toggle(card);
+                                  Navigator.pop(dialogContext);
+                                  _report(context, message);
                                 },
                           icon: Icon(
-                            state == DaggerheartCardState.vault
-                                ? Icons.bolt_outlined
-                                : Icons.inventory_2_outlined,
+                            state.isSelected
+                                ? Icons.remove_circle_outline
+                                : Icons.add_circle_outline,
                           ),
                           label: Text(
-                            state == DaggerheartCardState.vault
-                                ? 'Richiama dal Vault'
-                                : 'Sposta in Vault',
+                            state.isSelected ? 'Rimuovi' : 'Seleziona card',
                           ),
                         ),
-                      FilledButton.icon(
-                        onPressed: locked
-                            ? null
-                            : () {
-                                final message = deck.toggle(card);
-                                Navigator.pop(dialogContext);
-                                _report(context, message);
-                              },
-                        icon: Icon(
-                          state.isSelected
-                              ? Icons.remove_circle_outline
-                              : Icons.add_circle_outline,
-                        ),
-                        label: Text(
-                          state.isSelected ? 'Rimuovi' : 'Seleziona card',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 }
@@ -289,12 +300,15 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
     super.dispose();
   }
 
-  List<DaggerheartCardDef> _filteredCatalog(List<DaggerheartCardDef> all) {
+  List<DaggerheartCardDef> _filteredCatalog(
+    List<DaggerheartCardDef> all,
+    int level,
+  ) {
     final normalized = _query.trim().toLowerCase();
     final cls = _characterClass;
     return [
       for (final card in all)
-        if (_matchesFilters(card, normalized, cls)) card,
+        if (_matchesFilters(card, normalized, cls, level)) card,
     ];
   }
 
@@ -302,8 +316,9 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
     DaggerheartCardDef card,
     String normalizedQuery,
     DaggerheartClass? cls,
+    int level,
   ) {
-    if (_levelOnly && (card.level ?? 1) > _deck.level) return false;
+    if (_levelOnly && (card.level ?? 1) > level) return false;
     if (_categoryFilter != null && card.category != _categoryFilter) {
       return false;
     }
@@ -381,112 +396,132 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
 
   Widget _buildContent(BuildContext context, List<DaggerheartCardDef> catalog) {
     final deck = _deck;
-    final active = deck.active.length;
-    final domains = deck.domains.length;
+    final level = deck.level;
     final selectedMap = widget.controller.selectedCards;
     final locked = widget.controller.locked;
     final palette = SheetPalette.of(context);
 
-    final selectedCards = <DaggerheartCardDef>[
-      for (final card in catalog)
-        if (selectedMap.containsKey(card.id)) card,
-    ];
+    final selectedCards = <DaggerheartCardDef>[];
+    var active = 0;
+    var domains = 0;
+    for (final card in catalog) {
+      final state = selectedMap[card.id];
+      if (state == null) continue;
+      selectedCards.add(card);
+      if (card.category == DaggerheartCardCategory.domain) {
+        domains++;
+        if (state == DaggerheartCardState.loadout) active++;
+      }
+    }
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  SegmentedButton<_CardsViewTab>(
-                    key: const ValueKey('dh-cards-tab-switcher'),
-                    segments: [
-                      ButtonSegment<_CardsViewTab>(
-                        value: _CardsViewTab.selected,
-                        icon: const Icon(Icons.style),
-                        label: Text('Le mie card (${selectedCards.length})'),
-                      ),
-                      ButtonSegment<_CardsViewTab>(
-                        value: _CardsViewTab.catalog,
-                        icon: const Icon(Icons.library_add_outlined),
-                        label: Text('Catalogo (${catalog.length})'),
-                      ),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (selection) {
-                      setState(() => _tab = selection.first);
-                    },
-                  ),
-                  if (locked && !widget.compactLayout)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.lock_outline,
-                          size: 16,
-                          color: palette.ink.withValues(alpha: .7),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Scheda bloccata',
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(
-                                color: palette.ink.withValues(alpha: .7),
-                              ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-              child: Text(
-                'Lv ${deck.level} · Dominio $domains/${deck.allowance} · Loadout $active/5 · Vault ${domains - active}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-            if (_tab == _CardsViewTab.catalog)
+        child: LayoutBuilder(
+          builder: (context, bounds) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: widget.compactLayout
-                      ? 48
-                      : (MediaQuery.sizeOf(context).height -
-                                MediaQuery.viewInsetsOf(context).bottom) *
-                            .32,
+                constraints: BoxConstraints(maxHeight: bounds.maxHeight * .55),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            SegmentedButton<_CardsViewTab>(
+                              key: const ValueKey('dh-cards-tab-switcher'),
+                              segments: [
+                                ButtonSegment<_CardsViewTab>(
+                                  value: _CardsViewTab.selected,
+                                  icon: const Icon(Icons.style),
+                                  label: Text(
+                                    'Le mie card (${selectedCards.length})',
+                                  ),
+                                ),
+                                ButtonSegment<_CardsViewTab>(
+                                  value: _CardsViewTab.catalog,
+                                  icon: const Icon(Icons.library_add_outlined),
+                                  label: Text('Catalogo (${catalog.length})'),
+                                ),
+                              ],
+                              selected: {_tab},
+                              onSelectionChanged: (selection) {
+                                setState(() => _tab = selection.first);
+                              },
+                            ),
+                            if (locked && !widget.compactLayout)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.lock_outline,
+                                    size: 16,
+                                    color: palette.ink.withValues(alpha: .7),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Scheda bloccata',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: palette.ink.withValues(
+                                            alpha: .7,
+                                          ),
+                                        ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          'Lv $level · Dominio $domains/${deck.allowance} · Loadout $active/${DaggerheartDeck.capacity} · Vault ${domains - active}',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ),
+                      if (_tab == _CardsViewTab.catalog)
+                        _buildFilterBar(context, level),
+                    ],
+                  ),
                 ),
-                child: SingleChildScrollView(child: _buildFilterBar(context)),
               ),
-            Expanded(
-              child: _tab == _CardsViewTab.selected
-                  ? _buildSelectedView(
-                      context,
-                      selectedCards,
-                      selectedMap,
-                      locked,
-                    )
-                  : _buildCatalogGrid(
-                      context,
-                      _filteredCatalog(catalog),
-                      selectedMap,
-                      locked,
-                    ),
-            ),
-          ],
+              Expanded(
+                child: _tab == _CardsViewTab.selected
+                    ? _buildSelectedView(
+                        context,
+                        selectedCards,
+                        selectedMap,
+                        locked,
+                      )
+                    : _buildCatalogGrid(
+                        context,
+                        _filteredCatalog(catalog, level),
+                        selectedMap,
+                        locked,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildFilterBar(BuildContext context) {
+  Widget _buildFilterBar(BuildContext context, int level) {
     final cls = _characterClass;
     final showDomainControls =
         _categoryFilter == null ||
@@ -524,7 +559,7 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilterChip(
-                label: Text('Fino a Lv ${_deck.level}'),
+                label: Text('Fino a Lv $level'),
                 selected: _levelOnly,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -556,7 +591,11 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 label: const Text('Tutte'),
                 selected: _categoryFilter == null,
-                onSelected: (_) => setState(() => _categoryFilter = null),
+                onSelected: (_) => setState(() {
+                  _categoryFilter = null;
+                  _domainFilter = null;
+                  _levelFilter = null;
+                }),
               ),
               for (final category in DaggerheartCardCategory.values)
                 ChoiceChip(
@@ -626,7 +665,7 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
                   ],
                   onChanged: (value) => setState(() {
                     _levelFilter = value;
-                    if (value != null && value > _deck.level) {
+                    if (value != null && value > level) {
                       _levelOnly = false;
                     }
                     if (value != null) {
@@ -799,14 +838,11 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
     required bool catalogMode,
   }) => SliverPadding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    sliver: SliverGrid.builder(
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 210,
-        mainAxisSpacing: 6,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.66,
-      ),
-      itemCount: cards.length,
+    sliver: SliverMasonryGrid.extent(
+      maxCrossAxisExtent: 210,
+      mainAxisSpacing: 6,
+      crossAxisSpacing: 8,
+      childCount: cards.length,
       itemBuilder: (context, index) {
         final card = cards[index];
         final state = selectedMap[card.id] ?? DaggerheartCardState.none;
@@ -875,126 +911,68 @@ class _CardTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(
-                    card.asset,
-                    fit: BoxFit.contain,
-                    cacheWidth: 360,
-                    filterQuality: FilterQuality.medium,
+            DaggerheartCardArt(card: card, cacheWidth: 400),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Ingrandisci',
+                  onPressed: onZoom,
+                  icon: const Icon(Icons.zoom_in, size: 18),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 30,
+                    height: 34,
                   ),
-                  Positioned(
-                    top: 6,
-                    left: 6,
-                    child: Material(
-                      color: Colors.black.withValues(alpha: .58),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: onZoom,
-                        child: const Padding(
-                          padding: EdgeInsets.all(5),
-                          child: Icon(
-                            Icons.zoom_in,
-                            size: 16,
-                            color: Colors.white,
-                          ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                  ),
-                  if (catalogMode && selected)
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.check,
-                            size: 16,
-                            color: theme.colorScheme.onPrimary,
-                          ),
+                      Text(
+                        card.compactSubtitle,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    )
-                  else if (!catalogMode && !locked && onRemove != null)
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Material(
-                        color: Colors.black.withValues(alpha: .58),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: onRemove,
-                          child: const Padding(
-                            padding: EdgeInsets.all(5),
-                            child: Icon(
-                              Icons.close,
-                              size: 16,
-                              color: Colors.white,
-                            ),
+                      if (state == DaggerheartCardState.vault)
+                        Text(
+                          'Vault',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
+                    ],
+                  ),
+                ),
+                if (catalogMode && selected)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(
+                      Icons.check_circle,
+                      size: 18,
+                      color: theme.colorScheme.primary,
                     ),
-                  if (state == DaggerheartCardState.vault)
-                    Positioned(
-                      bottom: 6,
-                      right: 6,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            'Vault',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSecondaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    card.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  )
+                else if (!catalogMode && !locked && onRemove != null)
+                  IconButton(
+                    tooltip: 'Rimuovi',
+                    onPressed: onRemove,
+                    icon: const Icon(Icons.close, size: 16),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 28,
+                      height: 34,
                     ),
                   ),
-                  Text(
-                    card.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ],
         ),

@@ -30,12 +30,17 @@ nella barra per disattivare o riattivare la sezione. La scelta vale finché
 la scheda resta aperta e conserva tutti i dati.
 
 Nelle due modalità a pagine, il tachimetro imposta la velocità di transizione
-da istantanea a lenta. La preferenza resta sul dispositivo. Il menu **Aspetto**
+da istantanea a lenta. Con **Istantanea** il foglio resta fermo durante lo
+swipe e cambia al rilascio, senza fotogrammi intermedi. La preferenza resta
+sul dispositivo. Il menu **Aspetto**
 include **E-Ink** e **E-Ink a colori**. Il pulsante **Schermo intero** nasconde
 le barre di sistema fino alla disattivazione o alla chiusura della scheda.
 
 In Daggerheart, tocca **HOPE** nelle viste verticali per leggere l’abilità
-della classe. Il catalogo filtra le carte Dominio per livello del personaggio
+della classe. La sezione **Card** segue **Salute e Tratti**. L’oro si trova
+in cima a **Zaino**, sopra l’inventario. Le carte si adattano
+all’altezza del testo. Nell’anteprima, **Carta originale** mostra anche
+il logo e i simboli della versione da stampa. Il catalogo filtra le carte Dominio per livello del personaggio
 e tiene conto delle scelte extra segnate nei Tier. Le prime cinque carte
 Dominio entrano nel Loadout e le successive nel Vault. Dall’anteprima puoi
 richiamare una carta, scegliere quale sostituire e segnare automaticamente

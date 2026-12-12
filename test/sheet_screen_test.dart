@@ -165,10 +165,22 @@ void main() {
         await tester.pumpAndSettle();
 
         Future<void> swipePage(bool forward) async {
-          await tester.drag(
-            find.byType(PageView),
-            Offset((forward ? -1 : 1) * width * .8, 0),
+          final pager = find.byType(PageView);
+          final controller = tester.widget<PageView>(pager).controller!;
+          final start = controller.page!;
+          final swipe = await tester.startGesture(tester.getCenter(pager));
+          for (var i = 0; i < 2; i++) {
+            await swipe.moveBy(Offset((forward ? -1 : 1) * width * .4, 0));
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(controller.page, start);
+          }
+          await swipe.up();
+          await tester.pump();
+          expect(
+            controller.page,
+            (start + (forward ? 1 : -1)).clamp(0, sheetPageCount - 1),
           );
+          expect(controller.position.isScrollingNotifier.value, isFalse);
           await tester.pumpAndSettle();
         }
 

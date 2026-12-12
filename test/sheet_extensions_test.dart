@@ -6,6 +6,7 @@ import 'package:dnd_sheet_archive/models/character.dart';
 import 'package:dnd_sheet_archive/models/daggerheart_card.dart';
 import 'package:dnd_sheet_archive/models/game_system.dart';
 import 'package:dnd_sheet_archive/models/sheet_field.dart';
+import 'package:dnd_sheet_archive/widgets/daggerheart_card_art.dart';
 import 'package:dnd_sheet_archive/widgets/daggerheart_cards_page.dart';
 import 'package:dnd_sheet_archive/widgets/daggerheart_vertical_sheet_view.dart';
 import 'package:dnd_sheet_archive/widgets/vertical_sheet_view.dart';
@@ -85,6 +86,18 @@ void main() {
       expect(deck.active, contains(cards.first));
     },
   );
+  test(
+    'Vault includes slots revealed by an outlying Stress mark on the PDF',
+    () {
+      final c = _controller();
+      final deck = DaggerheartDeck(c, const []);
+      c.setCheckbox('DH_Stress_8', SheetCheckboxValue.proficient);
+      expect(deck.freeStress, hasLength(7));
+      expect(deck.freeStress.last, 'DH_Stress_7');
+      c.setCheckbox('DH_Stress_8', SheetCheckboxValue.unchecked);
+      expect(deck.freeStress, hasLength(6));
+    },
+  );
   testWidgets('Continuous sections hide without clearing character data', (
     tester,
   ) async {
@@ -140,6 +153,19 @@ void main() {
       await tester.tap(combat);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('AC')), findsOneWidget);
+      await tester.ensureVisible(find.text('Abilità'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abilità'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(PageView), const Offset(-260, 0));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('Spellcasting Class 2')),
+        findsOneWidget,
+      );
+      await tester.drag(find.byType(PageView), const Offset(-260, 0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('Features and Traits')), findsOneWidget);
       await tester.ensureVisible(find.text('Incantesimi'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Incantesimi'));
@@ -147,6 +173,106 @@ void main() {
       expect(find.text('SLOT TOTALI'), findsWidgets);
     },
   );
+  testWidgets('Switching to instant keeps vertical pages still until release', (
+    tester,
+  ) async {
+    final c = _controller(dh: false);
+    Future<void> show(PageSpeed speed) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: VerticalSheetView(controller: c, paged: true, speed: speed),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(PageSpeed.slow);
+    final pager = find.byType(PageView);
+    final pages = tester.widget<PageView>(pager).controller!;
+    await tester.tap(find.text('Combattimento'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(pages.page, inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    await show(PageSpeed.instant);
+    expect(pages.page, 1);
+    final swipe = await tester.startGesture(tester.getCenter(pager));
+    await swipe.moveBy(const Offset(250, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(pages.page, 1);
+    await swipe.up();
+    await tester.pump();
+    expect(pages.page, 0);
+    expect(pages.position.isScrollingNotifier.value, isFalse);
+    await tester.tap(find.text('Combattimento'));
+    await tester.pump();
+    expect(pages.page, 1);
+    expect(pages.position.isScrollingNotifier.value, isFalse);
+  });
+  testWidgets('Catalog clears domain filters and works with a short viewport', (
+    tester,
+  ) async {
+    await tester.runAsync(DaggerheartCardDef.loadCatalog);
+    final c = _controller();
+    await tester.binding.setSurfaceSize(const Size(1000, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Future<void> show(bool compact) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DaggerheartCardsPage(controller: c, compactLayout: compact),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(false);
+    await tester.tap(find.byKey(const ValueKey('dh-open-catalog-button')));
+    await tester.pumpAndSettle();
+    final domain = find.byKey(const ValueKey('dh-filter-domain-arcana'));
+    await tester.tap(domain);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(domain).selected, isTrue);
+    await tester.tap(find.text('Tutte'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(domain).selected, isFalse);
+    await tester.binding.setSurfaceSize(const Size(320, 150));
+    await show(true);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(CustomScrollView).last).height,
+      greaterThan(30),
+    );
+  });
+  testWidgets('Card grid adapts to short and long text without empty rows', (
+    tester,
+  ) async {
+    final catalog = (await tester.runAsync(DaggerheartCardDef.loadCatalog))!;
+    final c = _controller();
+    for (final card in catalog) {
+      expect(card.bodyTop, inInclusiveRange(170, 360));
+      expect(card.bodyBottom, inInclusiveRange(card.bodyTop + 1, 660));
+    }
+    for (final id in ['core_082', 'core_084', 'core_153']) {
+      c.setCardState(id, DaggerheartCardState.loadout);
+    }
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: DaggerheartCardsPage(controller: c)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Rect tile(String id) => tester.getRect(find.byKey(ValueKey('dh-card-$id')));
+    expect(tile('core_084').height, lessThan(tile('core_082').height));
+    expect(tile('core_153').top, closeTo(tile('core_084').bottom + 6, .1));
+    expect(find.byType(DaggerheartCardArt), findsNWidgets(3));
+    await c.close();
+  });
   testWidgets('Ranger Hope and paid recall work in the vertical pages UI', (
     tester,
   ) async {
@@ -167,7 +293,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Salute'));
+    await tester.tap(find.text('Salute e Tratti'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('HOPE'));
     await tester.pumpAndSettle();
@@ -175,9 +301,21 @@ void main() {
       find.textContaining('Hold Them Off', findRichText: true),
       findsWidgets,
     );
-    await tester.tap(find.text('Card'));
+    expect(find.byKey(const ValueKey('dh-add-experience')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dh-gold-handful-inc')), findsNothing);
+    await tester.drag(find.byType(PageView), const Offset(-350, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('dh-vertical-card-${card.id}')));
+    final tile = find.byKey(ValueKey('dh-vertical-card-${card.id}'));
+    final size = tester.getSize(tile);
+    expect(size.height, lessThan(size.width * 1.25));
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    final dialog = find.byType(InteractiveViewer);
+    final compactHeight = tester.getSize(dialog).height;
+    await tester.tap(find.byTooltip('Carta originale'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(dialog).height, greaterThan(compactHeight));
+    await tester.tap(find.byTooltip('Vista compatta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Richiama dal Vault'));
     await tester.pumpAndSettle();
@@ -185,6 +323,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.valueFor('DH_Stress_1'), true);
     expect(c.cardStateFor(card.id), DaggerheartCardState.loadout);
+    await tester.tap(find.text('Zaino'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('dh-gold-handful-inc'))).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('DH_Inventory_Multiline')))
+            .dy,
+      ),
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: DaggerheartCardsPage(controller: c)),

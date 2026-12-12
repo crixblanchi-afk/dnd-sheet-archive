@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import '../data/sheet_view_preferences.dart';
-import '../widgets/sheet_page_physics.dart';
+import '../widgets/sheet_pager.dart';
 import '../theme/sheet_palette.dart';
 
 class VerticalSections extends StatefulWidget {
@@ -45,6 +44,7 @@ class _VerticalSectionsState extends State<VerticalSections> {
     (_) => GlobalKey(),
   );
   late final List<double> _sectionOffsets = List<double>.of(widget.estimates);
+  int _jumpRevision = 0;
   bool _jumpingToSection = false;
   double _lastCheckedOffset = double.negativeInfinity;
 
@@ -74,7 +74,10 @@ class _VerticalSectionsState extends State<VerticalSections> {
     _lastCheckedOffset = offset;
     _syncMountedSectionOffsets();
     final threshold = offset + 32;
-    var active = enabled.first;
+    var active = 0;
+    while (disabled.contains(active)) {
+      active++;
+    }
     for (var i = 0; i < _sectionOffsets.length; i++) {
       if (disabled.contains(i)) continue;
       if (_sectionOffsets[i] <= threshold) {
@@ -108,6 +111,7 @@ class _VerticalSectionsState extends State<VerticalSections> {
     }
     _activeSection.value = index;
     if (!_scrollController.hasClients) return;
+    final revision = ++_jumpRevision;
     _jumpingToSection = true;
     try {
       final mountedTarget = _sectionKeys[index].currentContext;
@@ -137,7 +141,9 @@ class _VerticalSectionsState extends State<VerticalSections> {
         );
         _scrollController.jumpTo(desired);
         await WidgetsBinding.instance.endOfFrame;
-        if (!mounted) return;
+        if (!mounted || revision != _jumpRevision || disabled.contains(index)) {
+          return;
+        }
         final ctx = _sectionKeys[index].currentContext;
         if (ctx != null && ctx.mounted) {
           await Scrollable.ensureVisible(
@@ -182,7 +188,7 @@ class _VerticalSectionsState extends State<VerticalSections> {
         }
       }
     } finally {
-      _jumpingToSection = false;
+      if (revision == _jumpRevision) _jumpingToSection = false;
     }
   }
 
@@ -278,29 +284,20 @@ class _VerticalSectionsState extends State<VerticalSections> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = enabled;
+    final visible = widget.paged ? enabled : const <int>[];
     return ColoredBox(
       color: SheetPalette.of(context).paper,
       child: Stack(
         fit: StackFit.expand,
         children: [
           if (widget.paged)
-            ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context).copyWith(
-                dragDevices: {
-                  ...ScrollConfiguration.of(context).dragDevices,
-                  PointerDeviceKind.mouse,
-                },
-              ),
-              child: PageView.builder(
-                pageSnapping: false,
-                physics: SheetPagePhysics(() => widget.speed),
-                key: ObjectKey(_pages),
-                controller: _pages,
-                itemCount: visible.length,
-                onPageChanged: (i) => _pageChanged(visible[i]),
-                itemBuilder: (_, i) => _list(visible[i]),
-              ),
+            SheetPager(
+              speed: widget.speed,
+              key: ObjectKey(_pages),
+              controller: _pages,
+              itemCount: visible.length,
+              onPageChanged: (i) => _pageChanged(visible[i]),
+              itemBuilder: (_, i) => _list(visible[i]),
             )
           else
             _list(null),

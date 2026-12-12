@@ -18,7 +18,6 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-import pymupdf
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -226,7 +225,24 @@ def process_card(task: tuple[int, str, int, bytes]) -> dict:
     }
 
 
+def card_body(path: Path) -> dict[str, int]:
+    """Locate the coloured heading and last line in the 500x700 print layout."""
+    with Image.open(path) as image:
+        if image.size != (500, 700):
+            raise ValueError(f"Unexpected card dimensions: {path}")
+        pixels = np.asarray(image.convert("RGB"))[170:660]
+    # Ignore the grey watermark, the top badges and the copyright footer.
+    ink = (np.ptp(pixels, axis=2) > 45) | (pixels.max(axis=2) < 145)
+    counts = ink.sum(axis=1)
+    # A thin decorative border can extend well above the actual heading.
+    heading = int(np.flatnonzero(counts > 30)[0]) + 170
+    last_line = int(np.flatnonzero(counts > 4)[-1]) + 170
+    return {"bodyTop": heading - 4, "bodyBottom": min(660, last_line + 9)}
+
+
 def main() -> None:
+    import pymupdf
+
     parser = argparse.ArgumentParser()
     parser.add_argument("cards_pdf", type=Path)
     args = parser.parse_args()
@@ -296,6 +312,7 @@ def main() -> None:
                 entry[k] = item[k]
         if entry["category"] == "domain":
             entry["recallCost"] = int(RECALL_COSTS[core_num - 82])
+        entry.update(card_body(OUT_DIR / asset_name))
         cards.append(entry)
 
     cat_order = {"ancestry": 0, "community": 1, "subclass": 2, "domain": 3}

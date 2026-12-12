@@ -432,6 +432,19 @@ void main() {
       );
       expect(find.byKey(const ValueKey('dh-card-core_073')), findsOneWidget);
 
+      await tester.tap(find.byKey(const ValueKey('dh-scroll-cards-toggle')));
+      await tester.pumpAndSettle();
+      await viewPrefs.setMode(SheetViewMode.verticalPages);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Card'));
+      await tester.pumpAndSettle();
+      final manage = find.byKey(const ValueKey('dh-vertical-manage-cards'));
+      await tester.tap(manage);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('dh-scroll-cards-toggle')));
+      await tester.pumpAndSettle();
+      expect(manage, findsOneWidget);
+
       // Wait for debounced autosave and let Sembast finish writing.
       await tester.pump(const Duration(seconds: 1));
       await tester.runAsync(
@@ -514,10 +527,10 @@ void main() {
     expect(find.byKey(const ValueKey('DH_Stress_6')), findsNothing);
     expect(character.fields['DH_Stress_Max'], '5');
 
-    // Jump to Tratti: empty experience rows are hidden until added, Gold steppers update checkboxes.
-    await tester.ensureVisible(find.text('Tratti'));
+    // Experience rows start collapsed under the health trackers and traits.
+    await tester.ensureVisible(find.text('Salute e Tratti'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tratti'));
+    await tester.tap(find.text('Salute e Tratti'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('DH_Experience_1')), findsNothing);
     await tester.ensureVisible(find.byKey(const ValueKey('dh-add-experience')));
@@ -526,6 +539,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('DH_Experience_1')), findsOneWidget);
 
+    // Jump to Zaino: Inventory is a single multiline box synced with DH_Inventory_1..5.
+    await tester.ensureVisible(find.text('Zaino'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zaino'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('dh-gold-handful-inc')),
     );
@@ -534,11 +552,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(character.fields['DH_GoldHandful_1'], isTrue);
 
-    // Jump to Zaino: Inventory is a single multiline box synced with DH_Inventory_1..5.
-    await tester.ensureVisible(find.text('Zaino'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Zaino'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('DH_Inventory_Multiline')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Torcia\nCorda 15m');

@@ -467,8 +467,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verifica il caricamento pigro: la sezione Incantesimi in fondo alla
-      // scheda non viene montata finché non ci si scorre vicino.
+      // Verifica il caricamento pigro: la sezione Incantesimi
+      // non viene montata finché non ci si scorre vicino.
       expect(find.byKey(const ValueKey('Spells 1048')), findsNothing);
 
       var fieldOrOrnamentRebuilds = 0;

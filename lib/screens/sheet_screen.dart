@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -19,7 +18,7 @@ import '../widgets/fullscreen_io.dart'
     if (dart.library.js_interop) '../widgets/fullscreen_web.dart';
 import '../widgets/scrollable_sheet_view.dart';
 import '../widgets/sheet_page.dart';
-import '../widgets/sheet_page_physics.dart';
+import '../widgets/sheet_pager.dart';
 import '../widgets/theme_mode_button.dart';
 import '../widgets/vertical_sheet_view.dart';
 
@@ -491,25 +490,15 @@ class _SheetScreenState extends State<SheetScreen> {
         initialPage: _pageIndex.clamp(0, document.pages.length - 1),
       );
     }
-    return ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(
-        dragDevices: {
-          ...ScrollConfiguration.of(context).dragDevices,
-          PointerDeviceKind.mouse,
-        },
-      ),
-      child: PageView.builder(
-        pageSnapping: false,
-        physics: SheetPagePhysics(() => _speed),
-        controller: _pageController,
-        // La pagina accanto viene preparata a gesto fermo,
-        // non a metà dello swipe che la porta in vista.
-        allowImplicitScrolling: true,
-        itemCount: document.totalPageCount,
-        onPageChanged: _changePage,
-        itemBuilder: (context, page) =>
-            _pagedPage(document, page, compactLayout),
-      ),
+    return SheetPager(
+      speed: _speed,
+      controller: _pageController,
+      // La pagina accanto viene preparata a gesto fermo,
+      // non a metà dello swipe che la porta in vista.
+      allowImplicitScrolling: true,
+      itemCount: document.totalPageCount,
+      onPageChanged: _changePage,
+      itemBuilder: (context, page) => _pagedPage(document, page, compactLayout),
     );
   }
 
@@ -523,23 +512,32 @@ class _SheetScreenState extends State<SheetScreen> {
         compactLayout: compactLayout,
       );
     }
-    if (_showOverlayCards) {
-      return DaggerheartCardsPage(
-        key: const ValueKey('daggerheart-cards-page-vertical'),
-        controller: _sheetController,
-        compactLayout: compactLayout,
-      );
-    }
-    return DaggerheartVerticalSheetView(
-      paged: _viewMode == SheetViewMode.verticalPages,
-      speed: _speed,
-      hidden: _hiddenSections,
-      controller: _sheetController,
-      compactLayout: compactLayout,
-      onManageCards: () {
-        FocusScope.of(context).unfocus();
-        setState(() => _showOverlayCards = true);
-      },
+    // La gestione delle carte non deve smontare la sezione aperta.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Visibility(
+          visible: !_showOverlayCards,
+          maintainState: true,
+          child: DaggerheartVerticalSheetView(
+            paged: _viewMode == SheetViewMode.verticalPages,
+            speed: _speed,
+            hidden: _hiddenSections,
+            controller: _sheetController,
+            compactLayout: compactLayout,
+            onManageCards: () {
+              FocusScope.of(context).unfocus();
+              setState(() => _showOverlayCards = true);
+            },
+          ),
+        ),
+        if (_showOverlayCards)
+          DaggerheartCardsPage(
+            key: const ValueKey('daggerheart-cards-page-vertical'),
+            controller: _sheetController,
+            compactLayout: compactLayout,
+          ),
+      ],
     );
   }
 

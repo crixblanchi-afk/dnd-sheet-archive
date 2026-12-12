@@ -91,6 +91,8 @@ class DaggerheartCardDef {
     this.domain,
     this.level,
     this.recallCost = 0,
+    this.bodyTop = 0,
+    this.bodyBottom = 660,
     this.className,
     this.tier,
   });
@@ -104,6 +106,14 @@ class DaggerheartCardDef {
   final String? domain;
   final int? level;
   final int recallCost;
+  final int bodyTop;
+  final int bodyBottom;
+
+  double get compactAspectRatio => 500 / (bodyBottom - bodyTop + 40);
+
+  String get compactSubtitle => category == DaggerheartCardCategory.domain
+      ? '$subtitle · ⚡$recallCost'
+      : subtitle;
   final String? className;
   final String? tier;
 
@@ -149,6 +159,8 @@ class DaggerheartCardDef {
         searchText: json['searchText'] as String? ?? '',
         domain: json['domain'] as String?,
         recallCost: (json['recallCost'] as num?)?.toInt() ?? 0,
+        bodyTop: json['bodyTop'] as int? ?? 0,
+        bodyBottom: json['bodyBottom'] as int? ?? 660,
         level: (json['level'] as num?)?.toInt(),
         className: json['className'] as String?,
         tier: json['tier'] as String?,

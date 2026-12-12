@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0-rc.7 — 2026-12-12
+
+- **Istantanea** mantiene il foglio fermo durante lo swipe e cambia pagina
+  al rilascio, senza animazione, in entrambe le viste a pagine.
+- Nelle viste verticali di **D&D** gli incantesimi seguono le abilità.
+- In **Daggerheart**, Salute e Tratti formano un’unica sezione seguita
+  dalle carte. L’oro si trova in cima allo Zaino, sopra l’inventario.
+- Le 269 carte si adattano alla lunghezza del testo. L’anteprima permette
+  di tornare alla carta originale e la stampa PDF rimane invariata.
+- Il catalogo conserva la posizione della scheda e lascia spazio alle carte
+  anche con la tastiera aperta. Il filtro **Tutte** azzera dominio e livello
+  specifico. I contatori richiedono un solo passaggio sul catalogo.
+- Il Vault e la scheda verticale conteggiano gli stessi slot Stress anche
+  quando si segna uno slot aggiuntivo dalla vista PDF.
+
 ## 1.6.0-rc.6 — 2026-12-12
 
 - Nuova vista **Verticale a pagine** per D&D e Daggerheart. Scorri
