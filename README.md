@@ -37,8 +37,9 @@ include **E-Ink** e **E-Ink a colori**. Il pulsante **Schermo intero** nasconde
 le barre di sistema fino alla disattivazione o alla chiusura della scheda.
 
 In Daggerheart, tocca **HOPE** nelle viste verticali per leggere l’abilità
-della classe. La sezione **Card** segue **Salute e Tratti**. L’oro si trova
-in cima a **Zaino**, sopra l’inventario. Le carte si adattano
+della classe. Dopo **Salute e Tratti** trovi **Card**, con le carte una sotto
+l’altra. **Equip e Zaino** riunisce equipaggiamento, oro e inventario.
+Le carte si adattano
 all’altezza del testo. Nell’anteprima, **Carta originale** mostra anche
 il logo e i simboli della versione da stampa. Il catalogo filtra le carte Dominio per livello del personaggio
 e tiene conto delle scelte extra segnate nei Tier. Le prime cinque carte

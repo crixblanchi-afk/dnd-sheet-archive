@@ -1848,7 +1848,7 @@ class _SheetTextFieldState extends State<_SheetTextField> {
     };
     final decoration = switch (widget.style) {
       _FieldDecorationStyle.shaded => BoxDecoration(
-        color: palette.ink.withValues(alpha: isDark ? .14 : .10),
+        color: palette.shadedField(isDark: isDark),
         borderRadius: BorderRadius.circular(3),
         border: _editing ? Border.all(color: palette.accent, width: 1.3) : null,
       ),

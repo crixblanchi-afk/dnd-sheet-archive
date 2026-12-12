@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../controllers/daggerheart_vitals.dart';
 import '../controllers/sheet_controller.dart';
@@ -270,7 +269,7 @@ class _DaggerheartVerticalSheetViewState
       ),
     ]);
 
-    addSection('Equip', [
+    addSection('Equip e Zaino', [
       (_) => _EquipmentBlock(
         controller: c,
         secondaryExpanded:
@@ -279,9 +278,6 @@ class _DaggerheartVerticalSheetViewState
         onToggleSecondary: () => _toggleExpanded('secondary_weapon'),
         onFieldEdited: _onFieldEdited,
       ),
-    ]);
-
-    addSection('Zaino', [
       (_) => _GoldBarBlock(controller: c, onFieldEdited: _onFieldEdited),
       (_) => _InventoryMultilineBlock(
         controller: c,
@@ -2889,83 +2885,74 @@ class _SelectedCardsBlock extends StatelessWidget {
               ),
             ],
           ),
-          if (selectedCards.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            MasonryGridView.extent(
-              padding: EdgeInsets.zero,
-              primary: false,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              maxCrossAxisExtent: 148,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 6,
-              itemCount: selectedCards.length,
-              itemBuilder: (context, index) {
-                final card = selectedCards[index];
-                final isVault =
-                    selectedMap[card.id] == DaggerheartCardState.vault;
-                return InkWell(
-                  key: ValueKey('dh-vertical-card-${card.id}'),
-                  onTap: () => showDaggerheartCardPreviewDialog(
-                    context: context,
-                    controller: controller,
-                    card: card,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: palette.ink.withValues(alpha: .35),
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(7),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          DaggerheartCardArt(card: card, cacheWidth: 300),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  card.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        fontFamily: 'RobotoSlab',
-                                        fontWeight: FontWeight.w700,
-                                        color: palette.ink,
-                                      ),
-                                ),
-                                Text(
-                                  isVault
-                                      ? 'Vault · ${card.compactSubtitle}'
-                                      : card.compactSubtitle,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        fontSize: 10,
-                                        color: palette.ink,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+          for (final card in selectedCards) ...[
+            const SizedBox(height: 6),
+            _cardTile(
+              context,
+              card,
+              selectedMap[card.id] == DaggerheartCardState.vault,
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _cardTile(
+    BuildContext context,
+    DaggerheartCardDef card,
+    bool isVault,
+  ) {
+    final palette = SheetPalette.of(context);
+    return InkWell(
+      key: ValueKey('dh-vertical-card-${card.id}'),
+      onTap: () => showDaggerheartCardPreviewDialog(
+        context: context,
+        controller: controller,
+        card: card,
+      ),
+      borderRadius: BorderRadius.circular(8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: palette.ink.withValues(alpha: .35)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DaggerheartCardArt(card: card),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      card.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontFamily: 'RobotoSlab',
+                        fontWeight: FontWeight.w700,
+                        color: palette.ink,
+                      ),
+                    ),
+                    Text(
+                      isVault
+                          ? 'Vault · ${card.compactSubtitle}'
+                          : card.compactSubtitle,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: palette.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -3177,7 +3164,7 @@ class _DhTextFieldState extends State<_DhTextField> {
     };
     final decoration = switch (widget.style) {
       _FieldStyle.shaded => BoxDecoration(
-        color: palette.ink.withValues(alpha: isDark ? .14 : .10),
+        color: palette.shadedField(isDark: isDark),
         borderRadius: BorderRadius.circular(3),
         border: _editing ? Border.all(color: palette.accent, width: 1.3) : null,
       ),

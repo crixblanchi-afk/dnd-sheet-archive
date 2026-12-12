@@ -17,11 +17,13 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
     required this.accent,
     required this.comment,
     required this.expertise,
+    this.isEink = false,
     this.bold,
     this.italic,
     this.boldItalic,
   });
 
+  final bool isEink;
   final Color workspace;
   final Color paper;
   final Color ink;
@@ -37,7 +39,13 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
   final Color? italic;
   final Color? boldItalic;
 
+  // Grigi opachi per evitare che i pannelli annidati si scuriscano a ogni livello.
+  Color shadedField({required bool isDark}) => isEink
+      ? const Color(0xffcccccc)
+      : ink.withValues(alpha: isDark ? .14 : .10);
+
   static const eink = SheetPalette(
+    isEink: true,
     workspace: Colors.white,
     paper: Colors.white,
     ink: Colors.black,
@@ -47,6 +55,7 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
     expertise: Colors.black,
   );
   static const einkColor = SheetPalette(
+    isEink: true,
     workspace: Colors.white,
     paper: Colors.white,
     ink: Colors.black,
@@ -123,6 +132,7 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
 
   @override
   SheetPalette copyWith({
+    bool? isEink,
     Color? workspace,
     Color? paper,
     Color? ink,
@@ -134,6 +144,7 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
     Color? italic,
     Color? boldItalic,
   }) => SheetPalette(
+    isEink: isEink ?? this.isEink,
     workspace: workspace ?? this.workspace,
     paper: paper ?? this.paper,
     ink: ink ?? this.ink,
@@ -215,6 +226,10 @@ class SheetArtwork extends StatelessWidget {
           lightAsset: lightAsset,
           darkAsset: darkAsset,
         ),
+        // Sui PNG opachi intensifica i grigi chiari senza tingere la carta
+        // bianca. Il filtro è limitato allo sfondo, esclusi campi e ritratti.
+        color: palette.isEink ? const Color(0x80555555) : null,
+        colorBlendMode: palette.isEink ? BlendMode.colorBurn : null,
         fit: BoxFit.fill,
         filterQuality: FilterQuality.medium,
       ),

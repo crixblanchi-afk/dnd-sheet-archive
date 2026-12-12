@@ -273,6 +273,55 @@ void main() {
     expect(find.byType(DaggerheartCardArt), findsNWidgets(3));
     await c.close();
   });
+  testWidgets('Vertical sheets and selected cards stack cards on phones', (
+    tester,
+  ) async {
+    await tester.runAsync(DaggerheartCardDef.loadCatalog);
+    final c = _controller();
+    for (final id in ['core_082', 'core_084']) {
+      c.setCardState(id, DaggerheartCardState.loadout);
+    }
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    void checkColumn(String prefix) {
+      Rect tile(String id) =>
+          tester.getRect(find.byKey(ValueKey('$prefix-$id')));
+      final first = tile('core_082');
+      final second = tile('core_084');
+      expect(first.width, greaterThan(300));
+      expect(second.left, first.left);
+      expect(second.top, closeTo(first.bottom + 6, .1));
+    }
+
+    for (final paged in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DaggerheartVerticalSheetView(
+              key: ValueKey(paged),
+              controller: c,
+              paged: paged,
+              onManageCards: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Card'));
+      await tester.pumpAndSettle();
+      checkColumn('dh-vertical-card');
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DaggerheartCardsPage(controller: c, singleColumn: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    checkColumn('dh-card');
+    await c.close();
+  });
   testWidgets('Ranger Hope and paid recall work in the vertical pages UI', (
     tester,
   ) async {
@@ -323,8 +372,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.valueFor('DH_Stress_1'), true);
     expect(c.cardStateFor(card.id), DaggerheartCardState.loadout);
-    await tester.tap(find.text('Zaino'));
+    await tester.tap(find.text('Equip e Zaino'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('dh-add-secondary-weapon')),
+      findsOneWidget,
+    );
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('dh-gold-handful-inc'))).dy,
       lessThan(

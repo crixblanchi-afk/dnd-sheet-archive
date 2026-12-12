@@ -246,10 +246,12 @@ class DaggerheartCardsPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.compactLayout = false,
+    this.singleColumn = false,
   });
 
   final SheetController controller;
   final bool compactLayout;
+  final bool singleColumn;
 
   @override
   State<DaggerheartCardsPage> createState() => _DaggerheartCardsPageState();
@@ -416,7 +418,11 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1080),
+        constraints: BoxConstraints(
+          maxWidth: widget.singleColumn && _tab == _CardsViewTab.selected
+              ? 600
+              : 1080,
+        ),
         child: LayoutBuilder(
           builder: (context, bounds) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -749,19 +755,14 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
             context,
             'Ancestry, Community & Subclass (${identityCards.length})',
           ),
-          _cardSliverGrid(
-            identityCards,
-            selectedMap,
-            locked,
-            catalogMode: false,
-          ),
+          _cardSliver(identityCards, selectedMap, locked, catalogMode: false),
         ],
         if (loadoutDomainCards.isNotEmpty) ...[
           _sectionHeader(
             context,
             'Domain · Loadout (${loadoutDomainCards.length})',
           ),
-          _cardSliverGrid(
+          _cardSliver(
             loadoutDomainCards,
             selectedMap,
             locked,
@@ -773,7 +774,7 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
             context,
             'Domain · Vault (${vaultDomainCards.length})',
           ),
-          _cardSliverGrid(
+          _cardSliver(
             vaultDomainCards,
             selectedMap,
             locked,
@@ -808,7 +809,7 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
     }
     return CustomScrollView(
       slivers: [
-        _cardSliverGrid(cards, selectedMap, locked, catalogMode: true),
+        _cardSliver(cards, selectedMap, locked, catalogMode: true),
         SliverPadding(
           padding: EdgeInsets.only(bottom: widget.compactLayout ? 16 : 92),
         ),
@@ -831,45 +832,55 @@ class _DaggerheartCardsPageState extends State<DaggerheartCardsPage> {
         ),
       );
 
-  SliverPadding _cardSliverGrid(
+  SliverPadding _cardSliver(
     List<DaggerheartCardDef> cards,
     Map<String, DaggerheartCardState> selectedMap,
     bool locked, {
     required bool catalogMode,
-  }) => SliverPadding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    sliver: SliverMasonryGrid.extent(
-      maxCrossAxisExtent: 210,
-      mainAxisSpacing: 6,
-      crossAxisSpacing: 8,
-      childCount: cards.length,
-      itemBuilder: (context, index) {
-        final card = cards[index];
-        final state = selectedMap[card.id] ?? DaggerheartCardState.none;
-        return _CardTile(
-          key: ValueKey('dh-card-${card.id}'),
-          card: card,
-          state: state,
-          locked: locked,
-          catalogMode: catalogMode,
-          onTap: () {
-            if (catalogMode && !locked) {
-              _report(context, _deck.toggle(card));
-            } else {
-              unawaited(_showCardPreview(card));
-            }
-          },
-          onZoom: () => unawaited(_showCardPreview(card)),
-          onRemove: locked
-              ? null
-              : () => widget.controller.setCardState(
-                  card.id,
-                  DaggerheartCardState.none,
-                ),
-        );
-      },
-    ),
-  );
+  }) {
+    Widget buildCard(BuildContext context, int index) {
+      final card = cards[index];
+      final state = selectedMap[card.id] ?? DaggerheartCardState.none;
+      return _CardTile(
+        key: ValueKey('dh-card-${card.id}'),
+        card: card,
+        state: state,
+        locked: locked,
+        catalogMode: catalogMode,
+        onTap: () {
+          if (catalogMode && !locked) {
+            _report(context, _deck.toggle(card));
+          } else {
+            unawaited(_showCardPreview(card));
+          }
+        },
+        onZoom: () => unawaited(_showCardPreview(card)),
+        onRemove: locked
+            ? null
+            : () => widget.controller.setCardState(
+                card.id,
+                DaggerheartCardState.none,
+              ),
+      );
+    }
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      sliver: widget.singleColumn && !catalogMode
+          ? SliverList.separated(
+              itemCount: cards.length,
+              itemBuilder: buildCard,
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
+            )
+          : SliverMasonryGrid.extent(
+              maxCrossAxisExtent: 210,
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 8,
+              childCount: cards.length,
+              itemBuilder: buildCard,
+            ),
+    );
+  }
 }
 
 class _CardTile extends StatelessWidget {

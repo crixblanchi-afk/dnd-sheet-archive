@@ -539,10 +539,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('DH_Experience_1')), findsOneWidget);
 
-    // Jump to Zaino: Inventory is a single multiline box synced with DH_Inventory_1..5.
-    await tester.ensureVisible(find.text('Zaino'));
+    // Jump to Equip e Zaino: Inventory is a single multiline box synced with DH_Inventory_1..5.
+    await tester.ensureVisible(find.text('Equip e Zaino'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Zaino'));
+    await tester.tap(find.text('Equip e Zaino'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('dh-gold-handful-inc')),

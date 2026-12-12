@@ -8,12 +8,33 @@ import 'package:dnd_sheet_archive/sync/archive_sync_tracker.dart';
 import 'package:dnd_sheet_archive/sync/google_drive_sync_service.dart';
 import 'package:dnd_sheet_archive/theme/sheet_palette.dart';
 import 'package:dnd_sheet_archive/theme/theme_preferences.dart';
+import 'package:dnd_sheet_archive/widgets/sheet_ornaments.dart';
 import 'package:dnd_sheet_archive/widgets/sheet_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 
 void main() {
+  testWidgets('E-Ink groups have a solid gray background and black outline', (
+    tester,
+  ) async {
+    for (final palette in [SheetPalette.eink, SheetPalette.einkColor]) {
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData(extensions: [palette]),
+          child: const SheetTray(child: SizedBox.square(dimension: 80)),
+        ),
+      );
+      expect(
+        find.byType(SheetTray),
+        paints
+          ..path(color: const Color(0xffbbbbbb))
+          ..path(color: Colors.black, style: PaintingStyle.stroke),
+      );
+      expect(palette.shadedField(isDark: false), const Color(0xffcccccc));
+    }
+  });
+
   testWidgets(
     'appearance updates an open sheet and follows system brightness',
     (tester) async {
@@ -72,13 +93,23 @@ void main() {
       SheetPalette palette() =>
           SheetPalette.of(tester.element(find.byType(SheetPage)));
 
+      Image artwork() => tester.widget<Image>(
+        find.descendant(
+          of: find.byType(SheetArtwork),
+          matching: find.byType(Image),
+        ),
+      );
       expect(palette(), SheetPalette.light);
+      expect(artwork().color, isNull);
       await choose('E-Ink');
       expect(palette(), SheetPalette.eink);
+      expect(artwork().colorBlendMode, BlendMode.colorBurn);
       await choose('E-Ink a colori');
       expect(palette(), SheetPalette.einkColor);
+      expect(artwork().colorBlendMode, BlendMode.colorBurn);
       await choose('Chiaro colorato');
       expect(palette(), SheetPalette.lightColored);
+      expect(artwork().color, isNull);
       await choose('Scuro colorato');
       expect(palette(), SheetPalette.darkColored);
       await choose('Scuro');

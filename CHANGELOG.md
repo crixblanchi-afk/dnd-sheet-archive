@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0-rc.8 — 2026-12-12
+
+- Nelle viste verticali di **Daggerheart** le carte selezionate si leggono
+  una sotto l’altra, anche nella gestione delle carte. Il catalogo resta a griglia.
+- **Equip e Zaino** riunisce equipaggiamento, oro e inventario in una sola sezione.
+- In **E-Ink** ed **E-Ink a colori** i pannelli hanno sfondi grigi più marcati
+  e bordi neri. Aumenta anche il contrasto dei campi ombreggiati e degli sfondi
+  delle pagine originali.
+
 ## 1.6.0-rc.7 — 2026-12-12
 
 - **Istantanea** mantiene il foglio fermo durante lo swipe e cambia pagina

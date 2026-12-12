@@ -534,6 +534,7 @@ class _SheetScreenState extends State<SheetScreen> {
         if (_showOverlayCards)
           DaggerheartCardsPage(
             key: const ValueKey('daggerheart-cards-page-vertical'),
+            singleColumn: true,
             controller: _sheetController,
             compactLayout: compactLayout,
           ),
