@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:image/image.dart' as img;
 import 'package:crypto/crypto.dart';
 import 'package:sembast/sembast.dart';
 
@@ -7,6 +8,10 @@ import '../data/sembast_character_repository.dart';
 import '../models/character.dart';
 import '../models/character_merge.dart';
 import '../models/game_system.dart';
+
+import 'picco_fields.dart';
+import '../models/vertical_sheet_schema.dart';
+part 'picco_full.dart';
 
 typedef Json = Map<String, Object?>;
 
@@ -158,8 +163,14 @@ Json piccoSheet(Character c) => {
 };
 
 class PiccoArchive {
-  PiccoArchive(this.repository, this.characterId, {this.readOnly = false});
-  final bool readOnly;
+  PiccoArchive(
+    this.repository,
+    this.characterId, {
+    this.readOnly = false,
+    this.allowFull = false,
+  });
+  final bool readOnly, allowFull;
+  final _pictures = <String, (String, String)>{};
   final SembastCharacterRepository repository;
   final String characterId;
   static final _characters = stringMapStoreFactory.store('characters');
@@ -190,6 +201,17 @@ class PiccoArchive {
       if (data == null) throw const PiccoException('deleted');
       final current = Character.fromJson(data);
       if (current.locked) throw const PiccoException('locked');
+      if (last['layout'] == 2) {
+        final restored = _undoFull(current, last);
+        stampCharacterChanges(
+          before: current,
+          after: restored,
+          now: DateTime.now(),
+        );
+        await record.put(tx, restored.toJson());
+        await lastRef.delete(tx);
+        return;
+      }
       final rows = _resources(current);
       final revisions = last['revisions']! as Map;
       final fields = last['fields']! as Map;
@@ -214,9 +236,10 @@ class PiccoArchive {
     await repository.syncTracker.markChanged();
   }
 
-  Future<Json> read() async {
+  Future<Json> read({bool full = false}) async {
     final c = await repository.getCharacter(characterId);
     if (c == null) throw const PiccoException('deleted');
+    if (full && allowFull && c.system == GameSystem.dnd5e) return _readFull(c);
     return {...piccoSheet(c), if (readOnly) 'locked': true};
   }
 
@@ -224,6 +247,8 @@ class PiccoArchive {
   // improvvisa, la revisione precedente è ormai obsoleta: niente doppio delta.
   Future<Json> apply(Json batch, {bool Function()? paused}) async {
     if (readOnly) throw const PiccoException('locked');
+    final full = batch['layout'] == 2;
+    if (full && !allowFull) throw const PiccoException('locked');
     final id = batch['operation'];
     final edits = batch['edits'];
     if (batch['id'] != characterId ||
@@ -231,7 +256,7 @@ class PiccoArchive {
         !RegExp(r'^[a-f0-9]{32}$').hasMatch(id) ||
         edits is! Map<String, dynamic> ||
         edits.isEmpty ||
-        edits.length > 11) {
+        edits.length > (full ? 128 : 11)) {
       throw const PiccoException('invalid');
     }
     final digest = _hash(batch);
@@ -250,54 +275,36 @@ class PiccoArchive {
       final current = Character.fromJson(raw);
       if (current.locked) throw const PiccoException('locked');
       final next = current.copy();
-      final resources = _resources(next);
-      final conflicts = <String>[];
-      for (final entry in edits.entries) {
-        final resource = resources[entry.key];
-        final edit = entry.value;
-        if (edit is! Map ||
-            edit['value'] is! int ||
-            edit['revision'] is! String) {
-          throw const PiccoException('invalid');
-        }
-        if (resource == null ||
-            resource.describe(current)['revision'] != edit['revision']) {
-          conflicts.add(entry.key);
-          continue;
-        }
-        final n = edit['value'] as int;
-        if (n < 0 || n > (resource.max ?? 0x7fffffff)) {
-          throw const PiccoException('invalid');
-        }
-        resource.write(n);
+
+      if (full && current.system != GameSystem.dnd5e) {
+        throw const PiccoException('locked');
       }
-      if (conflicts.isNotEmpty) {
-        return <String, Object?>{
-          'conflicts': conflicts,
-          'sheet': piccoSheet(current),
-        };
+      final touched = <String>{};
+      final resources = full ? <String, _Resource>{} : _resources(next);
+      final rejected = full
+          ? _changeFull(current, next, edits, touched)
+          : _changeCounters(current, resources, edits);
+      if (rejected != null) {
+        if (full && utf8.encode(jsonEncode(rejected)).length > 98304) {
+          throw const PiccoException('large');
+        }
+        return rejected;
       }
       if (paused?.call() ?? false) throw const PiccoException('busy');
       final now = DateTime.now().toUtc();
       stampCharacterChanges(before: current, after: next, now: now);
+      if (full) _checkSnapshot(next);
       changed = true;
-      final result = <String, Object?>{'ack': id, 'sheet': piccoSheet(next)};
-      final after = _resources(next);
+
+      final result = <String, Object?>{
+        'ack': id,
+        'sheet': full ? _reply(next, touched) : piccoSheet(next),
+      };
       await _last.record(characterId).put(tx, {
         'operation': id,
-        'summary': [
-          for (final k in edits.keys)
-            '${resources[k]!.label}  ${resources[k]!.value} → ${after[k]!.value}',
-        ].join('\n'),
-        'revisions': {
-          for (final k in edits.keys) k: after[k]!.describe(next)['revision'],
-        },
-        'fields': {
-          for (final k in edits.keys)
-            for (final field in resources[k]!.fields)
-              if (current.fields.containsKey(field))
-                field: current.fields[field],
-        },
+        ...(full
+            ? _fullUndo(current, next, touched, edits)
+            : _counterUndo(current, next, resources, edits)),
       });
       await record.put(tx, next.toJson());
       await receipt.put(tx, {
@@ -311,4 +318,59 @@ class PiccoArchive {
     if (changed) await repository.syncTracker.markChanged();
     return answer;
   }
+}
+
+Json? _changeCounters(
+  Character current,
+  Map<String, _Resource> resources,
+  Map<String, dynamic> edits,
+) {
+  final conflicts = <String>[];
+  for (final entry in edits.entries) {
+    final resource = resources[entry.key];
+    final edit = entry.value;
+    if (edit is! Map || edit['value'] is! int || edit['revision'] is! String) {
+      throw const PiccoException('invalid');
+    }
+    if (resource == null ||
+        resource.describe(current)['revision'] != edit['revision']) {
+      conflicts.add(entry.key);
+      continue;
+    }
+    final n = edit['value'] as int;
+    if (n < 0 || n > (resource.max ?? 0x7fffffff)) {
+      throw const PiccoException('invalid');
+    }
+    resource.write(n);
+  }
+  if (conflicts.isNotEmpty) {
+    return <String, Object?>{
+      'conflicts': conflicts,
+      'sheet': piccoSheet(current),
+    };
+  }
+  return null;
+}
+
+Json _counterUndo(
+  Character current,
+  Character next,
+  Map<String, _Resource> resources,
+  Map<String, dynamic> edits,
+) {
+  final after = _resources(next);
+  return {
+    'summary': [
+      for (final k in edits.keys)
+        '${resources[k]!.label}  ${resources[k]!.value} → ${after[k]!.value}',
+    ].join('\n'),
+    'revisions': {
+      for (final k in edits.keys) k: after[k]!.describe(next)['revision'],
+    },
+    'fields': {
+      for (final k in edits.keys)
+        for (final field in resources[k]!.fields)
+          if (current.fields.containsKey(field)) field: current.fields[field],
+    },
+  };
 }

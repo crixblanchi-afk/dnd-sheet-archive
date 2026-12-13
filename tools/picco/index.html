@@ -79,7 +79,7 @@ fieldset label{padding:5px}
 <select id="game" aria-label="Sistema di gioco"><option>D&amp;D 5e</option><option>Daggerheart</option></select></header>
 <section class="controls">
 <button id="link" aria-expanded="false">Apri app sul telefono</button>
-<label><input id="wifi" type="checkbox" checked>Wi-Fi</label>
+<label><input id="bluetooth" type="checkbox" checked>Bluetooth</label>
 <label><input id="readonly" type="checkbox">Picco in sola lettura</label>
 <button id="reset">Ricomincia</button>
 </section>
@@ -344,7 +344,7 @@ function render(message=''){
   byId('link').textContent=phoneOpen?'Chiudi app sul telefono':'Apri app sul telefono';
   byId('link').setAttribute('aria-expanded',String(phoneOpen));
   byId('mode').textContent=phoneOpen?'Scheda classica':'Picco autonomo';
-  byId('info').textContent=phoneOpen?'Chiudi l’app e continua a giocare sul Picco. Le modifiche si sincronizzano alla riapertura con Wi-Fi attivo.':'L’app sul telefono è chiusa. Modifica le risorse sul Picco e riapri l’app quando vuoi sincronizzare.';
+  byId('info').textContent=phoneOpen?'Chiudi l’app e continua a giocare sul Picco. Le modifiche si sincronizzano alla riapertura con Bluetooth attivo.':'L’app sul telefono è chiusa. Modifica le risorse sul Picco e riapri l’app quando vuoi sincronizzare.';
   if(dnd)byId('info').textContent='PF e slot si sincronizzano con il telefono simulato. Gli altri campi restano sul Picco simulato.';
   byId('notice').className=online?'':'warn';
   const count=base.filter((v,i)=>values.some(row=>row[i]!==v)).length;
@@ -373,11 +373,11 @@ function change(device,i,delta,undo=false){
   render();
 }
 byId('link').onclick=()=>{phoneOpen=!phoneOpen;connect()};
-byId('wifi').onchange=()=>connect();
+byId('bluetooth').onchange=()=>connect();
 function connect(choices={}){
   online=false;
   history=[];
-  if(!phoneOpen||!byId('wifi').checked){render();return}
+  if(!phoneOpen||!byId('bluetooth').checked){render();return}
   const {next,conflicts}=PiccoSync.reconcile({base,values,page,local},game.resources,choices);
   if(conflicts.length){
     render('In attesa di conferma');
@@ -403,8 +403,8 @@ byId('decide').onsubmit=e=>{
 byId('later').onclick=()=>byId('resolve').close();
 byId('resolve').onclose=()=>{
   if(!online){
-    byId('wifi').checked=false;
-    render('Sincronizzazione sospesa. Riattiva il Wi-Fi per riprovare.');
+    byId('bluetooth').checked=false;
+    render('Sincronizzazione sospesa. Riattiva il Bluetooth per riprovare.');
   }
 };
 byId('undo').onclick=()=>{

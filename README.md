@@ -90,41 +90,42 @@ ogni fotogramma costava due passaggi fuori schermo per pagina. Se cambiano la
 palette scura o le pagine di partenza, i PNG vanno rigenerati con quello
 script.
 
-## BOOX Picco su Wi-Fi (sperimentale)
+## BOOX Picco via Bluetooth LE (sperimentale)
 
-Il selettore schede delle app native include **Impostazioni → BOOX Picco**.
-Occorre la variante di CrossPoint con la patch Picco. Il firmware BOOX
-originale e CrossPoint standard non espongono questa interfaccia. La
-preparazione del firmware è separata dalla sincronizzazione e non è stata
-collaudata su un lettore fisico. Per le prove usa una scheda di esempio.
+Servono Android e la patch privata CrossPoint. Prima di migrare sincronizza
+con la versione precedente e conserva entrambe le copie SD.
+Elimina il vecchio file di accesso `/picco.txt` dopo l’ultimo scambio.
+Per la prima prova usa una scheda fittizia. L’abbinamento non richiede una rete o un cavo.
 
-1. Collega i dispositivi alla stessa rete Wi-Fi privata e fidata. Il
-   collegamento usa HTTP sulla porta 47835. Sia i valori sia la chiave
-   passano in chiaro. Evita reti pubbliche, inoltro porte e reti condivise
-   con persone che non dovrebbero avere accesso alla scheda.
-2. Scegli un personaggio e l’indirizzo IPv4 locale del telefono o computer.
-   La modalità iniziale è **Sola lettura**. Attiva **Consenti modifiche dal
-   Picco** se vuoi aggiornare le risorse dal lettore. L’app conserva la
-   chiave nel portachiavi locale e riapre il servizio sullo stesso indirizzo
-   all’avvio. Se il ripristino fallisce usa **Riprova**. Se cambia indirizzo,
-   disattiva e ripeti l’associazione.
-3. Premi **Copia configurazione**. Salva il testo senza modifiche in
-   `picco.txt` e trasferiscilo via Wi-Fi nella radice della scheda SD con
-   File Transfer di CrossPoint. Proteggi il file e cancella le copie
-   temporanee. **Disattiva e revoca accesso** interrompe il servizio e
-   rimuove l’associazione locale. Le copie sul lettore rimangono sulla SD.
-4. Sul Picco apri **File Transfer → D&D / Daggerheart → Sincronizza** con il
-   selettore schede aperto sul telefono. Durante la modifica della scheda
-   classica il telefono sospende lo scambio. In gioco puoi chiudere l’app e
-   continuare sul lettore. L’asterisco indica modifiche in attesa. Con la
-   sessione attiva e la rete disponibile il Picco riprova dopo sette secondi
-   di inattività. Se la connessione cade, riapri il selettore e tocca la
-   prima riga sul Picco per riconnetterti.
+1. Sul Picco apri **File Transfer → D&D / Daggerheart → Sync Bluetooth**.
+2. In **Impostazioni** del selettore Android scegli la scheda. Abilita
+   **Consenti modifiche dal Picco** per lo scambio bidirezionale.
+   Tocca **Associa via Bluetooth**. Autorizza i dispositivi nelle vicinanze
+   (posizione fino ad Android 11). Inserisci il PIN entro 90 secondi.
+3. Conferma solo se il secondo codice, preceduto da #, coincide sui due
+   schermi. Per rivederlo tocca **Sync Bluetooth**. Se una vecchia associazione
+   impedisce il collegamento, dimentica il Picco nelle impostazioni Android e
+   ripeti l’abbinamento. Il lettore riconosce un telefono alla volta.
+4. Con il selettore aperto Android tenta la riconnessione automatica.
+   Il lettore verifica le modifiche dopo sette secondi di inattività.
+   Durante la modifica classica sul telefono lo scambio viene sospeso.
+   Puoi chiudere l’app e giocare sul Picco. Per riprendere la sincronizzazione
+   riapri il selettore e lascia aperta la scheda sul Picco.
+   L’asterisco indica modifiche in attesa.
 
-La patch gestisce una scheda alla volta e scambia solo il nome, il sistema,
-l’identificativo, il blocco e i contatori. In D&D 5e sono disponibili i PF
-correnti (compila anche il massimo), i PF temporanei e gli slot rimasti per
-i livelli con un totale valido. In Daggerheart sono disponibili PF segnati,
+La patch gestisce un personaggio alla volta. D&D include i tre fogli,
+i commenti e due miniature monocromatiche. Il collegamento GATT usa
+autenticazione e cifratura Bluetooth. I file SD sono in chiaro.
+Disattivare la sincronizzazione lascia intatti i file e l’abbinamento di sistema.
+Il voltapagina Bluetooth è sospeso durante l’uso della scheda.
+
+Sfoglia con le frecce o un gesto laterale. Il tasto centrale apre l’indice.
+Tocca un campo per scrivere, tieni premuta una vocale e tocca l’accento.
+Per i testi lunghi apri la lettura e usa **Aa** per modificare. Oltre 4096
+byte UTF-8 il testo è consultabile. La risposta completa deve rientrare
+in 96 KiB. Sincronizza prima di superare 128 modifiche o 23 KiB in coda.
+I dati restano sulla SD dopo la revoca. Non usare il vecchio firmware
+con file SD del nuovo formato. In Daggerheart sono disponibili PF segnati,
 Stress, Hope e armatura usata. Le schede bloccate restano in sola lettura.
 
 Ogni invio conserva un identificativo fino alla conferma. Se cambiano risorse
@@ -165,12 +166,12 @@ Dopo una modifica a `vertical_sheet_schema.dart`, rigenera lo schema con
 Per eseguire i test usa `node --test tools/picco/*.test.js` e
 `flutter test test/picco_test.dart`.
 
-Per la prova tra l’attività C++ e il server Flutter, prepara la patch
+Per la prova tra l’attività C++ e il codice Flutter, prepara la patch
 privata nella cartella accanto al progetto. Con Flutter e un compilatore C++20
 nel PATH esegui `./tools/picco/bridge.sh`. Lo script accetta anche tre
 percorsi opzionali, in ordine, per il repository della patch, la cartella
 CrossPoint con la patch applicata e i sorgenti di ArduinoJson 7.4.2.
-Usa un database in memoria, un server HTTP locale e una SD simulata. Verifica
+Usa un database in memoria, un canale simulato e una SD simulata. Verifica
 il recupero dopo la perdita di una conferma e la risoluzione di un conflitto.
 
 ## Sincronizzazione Google Drive

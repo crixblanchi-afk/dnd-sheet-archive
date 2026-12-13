@@ -1,29 +1,11 @@
-// Use the same activity and SD mock as the private CrossPoint patch.
-// Delegate each HTTP request to the Flutter test process over stdio.
-#define HTTPClient MockClient
+#define PICCO_BRIDGE
 #include "mock.h"
-#undef HTTPClient
-
-struct HTTPClient : MockClient {
-  int transfer(const std::string& request) {
-    std::cout << request << std::endl;
-    std::string line;
-    if (!std::getline(std::cin, line)) std::exit(2);
-    reply = line.substr(4).c_str();
-    return std::stoi(line.substr(0, 3));
-  }
-
-  int GET() { return transfer("GET"); }
-  int POST(const String& body) { return transfer(body); }
-};
-
 #define private public
 #include "PiccoSheetActivity.h"
 #undef private
 #include "PiccoSheetActivity.cpp"
 
 int main() {
-  Storage.files["/picco.txt"] = R"({"ip":"10.0.0.1","key":"1234567890abcdef1234567890abcdef"})";
   GfxRenderer renderer;
   MappedInputManager input;
   PiccoSheetActivity reader(renderer, input);
@@ -52,4 +34,58 @@ int main() {
   assert(reboot.state["sheet"]["resources"]["HPTemp"]["value"] == 7);
   assert(reboot.state["sheet"]["resources"]["HPCurrent"]["value"] == 27);
   assert(!reboot.state["edits"].size());
+
+  reboot.activateIndex(0);
+  assert(reboot.book && reboot.state["sheet"]["layout"]==2);
+  assert(reboot.state["sheet"]["resources"].size()>=332);
+  for(int page=0;page<20;page++){
+    reboot.book->page=page;
+    reboot.book->draw(renderer,reboot.state.as<JsonVariantConst>());
+    assert(reboot.book->count>0 && reboot.book->count<48);
+  }
+  auto write=[&](const char* k,const char* v){
+    strcpy(reboot.book->key,k);
+    strcpy(reboot.book->draft,v);
+    assert(reboot.bookChange(false,false));
+  };
+  write("Backstory","Città di Elèna");
+  write("Check Box 23","2");
+  write("CharacterName","Mirè");
+  reboot.activateIndex(0);
+  assert(reboot.state["flight"].size());
+  write("Backstory","Dopo la città");
+  PiccoSheetActivity again(renderer,input);
+  again.onEnter();
+  again.activateIndex(0);
+  assert(!again.state["flight"].size());
+  assert(again.state["edits"]["Backstory"]["value"]=="Dopo la città");
+  again.activateIndex(0);
+  assert(!again.state["edits"].size());
+  assert(again.state["sheet"]["resources"]["Backstory"]["value"]=="Dopo la città");
+
+  PiccoSheetActivity finalReader(renderer,input);
+  finalReader.onEnter();
+  assert(finalReader.state["sheet"]["name"]=="Mirè");
+  assert(finalReader.state["sheet"]["resources"]["CharacterName 2"]["value"]=="Mirè");
+  strcpy(finalReader.book->key,"HPCurrent");
+  strcpy(finalReader.book->draft,"35");
+  assert(finalReader.bookChange(false,false));
+  finalReader.activateIndex(0);
+  assert(finalReader.state["flight"].isNull());
+  assert(finalReader.state["sheet"]["resources"]["HPMax"]["value"]=="31");
+  assert(finalReader.state["edits"]["HPCurrent"]["value"]=="35");
+  strcpy(finalReader.book->draft,"30");
+  assert(finalReader.bookChange(false,false));
+  finalReader.activateIndex(0);
+  assert(!finalReader.state["edits"].size());
+  finalReader.activateIndex(0);
+  assert(finalReader.lastSuccess);
+  finalReader.book->mode=picco::Book::Mode::Index;
+  finalReader.book->draw(renderer,finalReader.state.as<JsonVariantConst>());
+  finalReader.ready=true;
+  finalReader.mappedInput.tapX=50;
+  finalReader.mappedInput.tapY=680;
+  const auto before=finalReader.updates;
+  assert(finalReader.handleCustomInput());
+  assert(finalReader.updates>before);
 }

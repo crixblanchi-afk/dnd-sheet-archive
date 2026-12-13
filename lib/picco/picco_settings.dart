@@ -1,41 +1,31 @@
 import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sembast/sembast.dart';
-import 'package:uuid/uuid.dart';
 
 import '../data/sembast_character_repository.dart';
 import '../models/character.dart';
 import 'picco_archive.dart';
-import 'picco_server.dart';
+import 'picco_ble.dart';
 
 class PiccoSettings extends ChangeNotifier {
   PiccoSettings(this.repository);
   final SembastCharacterRepository repository;
-  final server = PiccoServer();
-  static const _vault = FlutterSecureStorage();
-  static const _key = 'picco_key_v1';
+  final server = PiccoBle();
   static final _pref = stringMapStoreFactory
       .store('picco_local')
-      .record('pairing');
+      .record('blePairing');
   String? id, address, error;
-  String _token = '';
-  bool active = false, busy = false, _closed = false;
+  String status = '';
+  bool busy = false, _closed = false;
   bool readOnly = true;
-  String get config => jsonEncode({'ip': address, 'key': _token});
-
   Future<void> restore() async {
     if (!piccoSupported) return;
     await _run(() async {
       final pref = await _pref.get(repository.database);
       if (pref == null || _closed) return;
       id = pref['id'] as String;
-      address = pref['ip'] as String;
+      address = pref['address'] as String;
       readOnly = pref['readOnly'] != false;
-      _token = await _vault.read(key: _key) ?? '';
       await _start();
     });
   }
@@ -49,7 +39,7 @@ class PiccoSettings extends ChangeNotifier {
       await work();
     } catch (_) {
       error =
-          'Controlla rete Wi-Fi, indirizzo e portachiavi locale. Le modifiche sul Picco restano in attesa.';
+          'Controlla il Bluetooth e i permessi Android. Le modifiche sul Picco restano in attesa.';
     } finally {
       busy = false;
       if (!_closed) notifyListeners();
@@ -58,41 +48,52 @@ class PiccoSettings extends ChangeNotifier {
 
   Future<void> _start() async {
     if (_closed) return;
-    final archive = PiccoArchive(repository, id!, readOnly: readOnly);
-    await archive.read();
-    if (!(await localAddresses()).contains(address)) throw StateError('Wi-Fi');
-    await server.start(archive, address!, _token);
-    if (_closed) {
-      await server.close();
-      return;
-    }
-    active = true;
-  }
+    final archive = PiccoArchive(
+      repository,
+      id!,
+      readOnly: readOnly,
+      allowFull: true,
+    );
 
-  Future<void> enable(String selected, String ip, {required bool writable}) =>
-      _run(() async {
-        final token = const Uuid().v4().replaceAll('-', '');
-        await _vault.write(key: _key, value: token);
-        readOnly = !writable;
+    if (_closed) return;
+    status = 'Connessione Bluetooth…';
+    await server.start(
+      archive,
+      address,
+      (mac) async {
+        if (_closed || id == null) throw StateError('closed');
         await _pref.put(repository.database, {
-          'id': selected,
-          'ip': ip,
+          'id': id,
+          'address': mac,
           'readOnly': readOnly,
         });
+        address = mac;
+      },
+      (message) {
+        if (_closed) return;
+        status = message;
+        notifyListeners();
+      },
+    );
+  }
+
+  Future<void> enable(String selected, {required bool writable}) =>
+      _run(() async {
+        readOnly = !writable;
         id = selected;
-        address = ip;
-        _token = token;
+        address = null;
         await _start();
       });
-
+  Future<void> retry() => _run(() async {
+    await server.close();
+    await _start();
+  });
   Future<void> disable() => _run(() async {
     await server.close();
-    active = false;
     await _pref.delete(repository.database);
     id = null;
     address = null;
-    _token = '';
-    await _vault.delete(key: _key);
+    status = '';
   });
 
   @override
@@ -111,11 +112,8 @@ class PiccoDialog extends StatefulWidget {
 }
 
 class _PiccoDialogState extends State<PiccoDialog> {
-  late final _data = (
-    widget.settings.repository.watchCharacters().first,
-    localAddresses(),
-  ).wait;
-  String? _id, _ip;
+  late final _data = widget.settings.repository.watchCharacters().first;
+  String? _id;
   bool _writable = false;
 
   Future<void> _undo() async {
@@ -134,7 +132,7 @@ class _PiccoDialogState extends State<PiccoDialog> {
             scrollable: true,
             title: const Text('Annullare l’ultimo invio?'),
             content: Text(
-              'Saranno ripristinati i valori a sinistra.\n\n${last.summary}',
+              'Saranno ripristinati i valori precedenti dei campi indicati.\n\n${last.summary}',
             ),
             actions: [
               TextButton(
@@ -174,11 +172,10 @@ class _PiccoDialogState extends State<PiccoDialog> {
         width: 420,
         child: ListenableBuilder(
           listenable: s,
-          builder: (_, child) => FutureBuilder<(List<CharacterSummary>, List<String>)>(
+          builder: (_, child) => FutureBuilder<List<CharacterSummary>>(
             future: _data,
             builder: (_, snap) {
-              final characters = snap.data?.$1 ?? <CharacterSummary>[];
-              final ips = snap.data?.$2 ?? <String>[];
+              final characters = snap.data ?? <CharacterSummary>[];
               final paired = s.id != null;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,10 +187,12 @@ class _PiccoDialogState extends State<PiccoDialog> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Richiede la patch CrossPoint. Condivide i contatori della scheda scelta. Usa solo una rete privata fidata. Il traffico HTTP non è cifrato.',
+                    'Sul Picco apri D&D / Daggerheart e tocca Sync Bluetooth. Inserisci su Android il PIN del lettore entro 90 secondi. La scheda rimane sulla SD anche dopo la disattivazione.',
                   ),
                   if (!piccoSupported)
-                    const Text('Disponibile nelle app native.')
+                    const Text(
+                      'Disponibile su Android con firmware Picco dedicato.',
+                    )
                   else if (s.busy)
                     const LinearProgressIndicator()
                   else if (paired) ...[
@@ -204,49 +203,25 @@ class _PiccoDialogState extends State<PiccoDialog> {
                       characters.where((c) => c.id == s.id).firstOrNull?.name ??
                           'Scheda associata',
                     ),
-                    Text(
-                      s.active
-                          ? 'In ascolto su ${s.address} · porta 47835'
-                          : 'Sincronizzazione sospesa',
+                    Text(s.status),
+                    TextButton(
+                      onPressed: s.retry,
+                      child: const Text('Riconnetti'),
                     ),
-                    if (s.active) ...[
-                      const Text(
-                        'Copia la configurazione in picco.txt sul lettore. Mantienila segreta. Lo scambio avviene dal selettore schede.',
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: s.config),
-                          );
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Configurazione copiata'),
-                              ),
-                            );
-                          }
-                        },
-                        child: const Text('Copia configurazione'),
-                      ),
-                    ] else
-                      TextButton(
-                        onPressed: s.restore,
-                        child: const Text('Riprova'),
-                      ),
                     TextButton(
                       onPressed: _undo,
                       child: const Text('Annulla ultimo invio dal Picco'),
                     ),
                     OutlinedButton(
                       onPressed: s.disable,
-                      child: const Text('Disattiva e revoca accesso'),
+                      child: const Text('Disattiva sincronizzazione'),
                     ),
                   ] else if (snap.hasError)
-                    const Text('Rete non disponibile.')
+                    const Text('Archivio non disponibile.')
                   else if (!snap.hasData)
                     const LinearProgressIndicator()
-                  else if (ips.isEmpty || characters.isEmpty)
-                    const Text('Servono una scheda e una rete locale IPv4.')
+                  else if (characters.isEmpty)
+                    const Text('Crea prima una scheda.')
                   else ...[
                     DropdownButton<String>(
                       isExpanded: true,
@@ -264,15 +239,6 @@ class _PiccoDialogState extends State<PiccoDialog> {
                       ],
                       onChanged: (v) => setState(() => _id = v),
                     ),
-                    DropdownButton<String>(
-                      isExpanded: true,
-                      value: _ip ?? ips.first,
-                      items: [
-                        for (final ip in ips)
-                          DropdownMenuItem(value: ip, child: Text(ip)),
-                      ],
-                      onChanged: (v) => setState(() => _ip = v),
-                    ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Consenti modifiche dal Picco'),
@@ -283,17 +249,13 @@ class _PiccoDialogState extends State<PiccoDialog> {
                       onChanged: (v) => setState(() => _writable = v),
                     ),
                     const Text(
-                      'Si riattiva all’avvio sullo stesso indirizzo IP.',
+                      'La sincronizzazione riprende nel selettore schede. Puoi usare il Picco anche con l’app chiusa.',
                     ),
                     FilledButton(
                       onPressed: _id == null
                           ? null
-                          : () => s.enable(
-                              _id!,
-                              _ip ?? ips.first,
-                              writable: _writable,
-                            ),
-                      child: const Text('Attiva sincronizzazione'),
+                          : () => s.enable(_id!, writable: _writable),
+                      child: const Text('Associa via Bluetooth'),
                     ),
                   ],
                   if (s.error != null) Text(s.error!),

@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:dnd_sheet_archive/data/sembast_character_repository.dart';
 import 'package:dnd_sheet_archive/picco/picco_archive.dart';
-import 'package:dnd_sheet_archive/picco/picco_server_io.dart';
+import 'package:dnd_sheet_archive/picco/picco_ble.dart';
 
 void main() {
-  test('C++ activity and Flutter HTTP bridge', () async {
+  test('C++ activity and Flutter BLE bridge', () async {
     final db = await databaseFactoryMemory.openDatabase('mock');
     final repo = SembastCharacterRepository(db);
     final c = await repo.createCharacter('Aél – test');
@@ -17,18 +17,13 @@ void main() {
       for (int i = 19; i <= 27; i++) 'SlotsTotal $i': '4',
     });
     await repo.saveCharacter(c);
-    final server = PiccoServer();
-    final key = 'a' * 32;
-    await server.start(PiccoArchive(repo, c.id), '127.0.0.1', key, port: 0);
+    final server = PiccoBle();
     final proc = await Process.start(
       Platform.environment['PICCO_TEST_READER']!,
       [],
     );
-    final client = HttpClient();
     addTearDown(() async {
       proc.kill();
-      client.close(force: true);
-      await server.close();
       await db.close();
     });
     final errors = utf8.decoder.bind(proc.stderr).join();
@@ -39,21 +34,21 @@ void main() {
             .transform(utf8.decoder)
             .transform(const LineSplitter())) {
       requests.add(line);
-      final req = await client.open(
-        line == 'GET' ? 'GET' : 'POST',
-        '127.0.0.1',
-        server.port!,
-        '/v1/sheet',
+      final res = await server.respond(
+        PiccoArchive(repo, c.id, allowFull: requests.length >= 6),
+        utf8.encode(line),
       );
-      req.headers.set('Authorization', 'Bearer $key');
-      if (line != 'GET') {
-        final data = utf8.encode(line);
-        req.contentLength = data.length;
-        req.add(data);
+      final data = utf8.decode(res.$2);
+      statuses.add(res.$1);
+      if (requests.length == 9) {
+        final saved = (await repo.getCharacter(c.id))!;
+        saved.fields['HPMax'] = '31';
+        await repo.saveCharacter(saved);
       }
-      final res = await req.close();
-      final data = await utf8.decoder.bind(res).join();
-      statuses.add(res.statusCode);
+      if (requests.length == 7) {
+        proc.stdin.writeln('500 lost');
+        continue;
+      }
       if (requests.length == 2) {
         final saved = (await repo.getCharacter(c.id))!;
         expect(saved.fields['HPCurrent'], '27');
@@ -61,12 +56,35 @@ void main() {
         await repo.saveCharacter(saved);
         proc.stdin.writeln('500 lost');
       } else {
-        proc.stdin.writeln('${res.statusCode} $data');
+        proc.stdin.writeln('${res.$1} $data');
       }
     }
     expect(await proc.exitCode, 0, reason: await errors);
     expect(requests[1], requests[2]);
-    expect(statuses, [200, 200, 200, 409, 200]);
+    expect(statuses, [
+      200,
+      200,
+      200,
+      409,
+      200,
+      200,
+      200,
+      200,
+      200,
+      422,
+      200,
+      200,
+      304,
+    ]);
+    expect(requests[6], requests[7]);
+    expect(
+      (await repo.getCharacter(c.id))!.fields['Backstory'],
+      'Dopo la città',
+    );
+    expect(
+      (await repo.getCharacter(c.id))!.fields['Check Box 23'],
+      'expertise',
+    );
     expect((await repo.getCharacter(c.id))!.fields['HPTemp'], '7');
   });
 }

@@ -4,8 +4,9 @@ import 'package:dnd_sheet_archive/data/sembast_character_repository.dart';
 import 'package:dnd_sheet_archive/models/character.dart';
 import 'package:dnd_sheet_archive/models/game_system.dart';
 import 'package:dnd_sheet_archive/picco/picco_archive.dart';
-import 'package:dnd_sheet_archive/picco/picco_server_io.dart';
+import 'package:dnd_sheet_archive/picco/picco_ble.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:sembast/sembast_io.dart';
 
 void main() {
@@ -154,54 +155,211 @@ void main() {
     expect(saved['DH_Stress_1'], true);
     expect(saved['DH_Hope_3'], true);
   });
-  test(
-    'HTTP su loopback, accesso, sospensione e due invii simultanei',
-    () async {
-      final s = PiccoServer();
-      await s.start(bridge, '127.0.0.1', op, port: 0);
-      final client = HttpClient();
-      addTearDown(() async {
-        client.close(force: true);
-        await s.close();
-      });
-      Future<int> send({String? key, Json? body}) async {
-        final req = await client.open(
-          body == null ? 'GET' : 'POST',
-          '127.0.0.1',
-          s.port!,
-          '/v1/sheet',
-        );
-        if (key != null) req.headers.set('Authorization', 'Bearer $key');
-        if (body != null) {
-          final bytes = utf8.encode(jsonEncode(body));
-          req.contentLength = bytes.length;
-          req.add(bytes);
-        }
-        final res = await req.close();
-        final data = await utf8.decoder.bind(res).join();
-        if (res.statusCode == 200) {
-          expect(
-            jsonDecode(data)[body == null ? 'id' : 'ack'],
-            body == null ? c.id : op,
-          );
-        }
-        return res.statusCode;
-      }
-
-      expect(await send(), 403);
-      expect(await send(key: op), 200);
-      s.paused = true;
-      expect(await send(key: op), 503);
-      s.paused = false;
-      final batch = edit(c, {'HPCurrent': 17});
-      expect(
-        await Future.wait([
-          send(key: op, body: batch),
-          send(key: op, body: batch),
-        ]),
-        [200, 200],
+  test('Bluetooth, sospensione e due invii simultanei', () async {
+    final s = PiccoBle();
+    Future<int> send({Json? body}) async {
+      final res = await s.respond(
+        bridge,
+        utf8.encode(body == null ? 'GET2' : jsonEncode(body)),
       );
-      expect((await repo.getCharacter(c.id))!.fields['HPCurrent'], '17');
+      return res.$1;
+    }
+
+    final first = await s.respond(bridge, utf8.encode('GET2'));
+    final tag = jsonDecode(utf8.decode(first.$2))['_tag'];
+    expect((await s.respond(bridge, utf8.encode('GET2$tag'))).$1, 304);
+    expect((await s.respond(bridge, utf8.encode('broken'))).$1, 400);
+    expect(await send(), 200);
+    s.paused = true;
+    expect(await send(), 503);
+    s.paused = false;
+    final batch = edit(c, {'HPCurrent': 17});
+    expect(await Future.wait([send(body: batch), send(body: batch)]), [
+      200,
+      200,
+    ]);
+    expect((await repo.getCharacter(c.id))!.fields['HPCurrent'], '17');
+  });
+  test('scheda estesa solo dopo una nuova associazione', () async {
+    expect((await bridge.read(full: true))['layout'], isNull);
+    final full = PiccoArchive(repo, c.id, allowFull: true, readOnly: true);
+    final data = await full.read(full: true);
+    expect(data['locked'], true);
+    expect((data['resources'] as Map).length, 332);
+    expect((await full.read())['layout'], isNull);
+    await expectLater(
+      full.apply({'layout': 2}),
+      throwsA(isA<PiccoException>()),
+    );
+  });
+  test(
+    'testo, nome e caselle: conflitto atomico, ricevuta e annullamento',
+    () async {
+      final full = PiccoArchive(repo, c.id, allowFull: true);
+      final rows = (await full.read(full: true))['resources'] as Map;
+      Json batch(String operation, Map<String, String> values) => {
+        'id': c.id,
+        'operation': operation,
+        'layout': 2,
+        'edits': {
+          for (final e in values.entries)
+            e.key: {'value': e.value, 'revision': rows[e.key]['revision']},
+        },
+      };
+      final req = batch(op, {
+        'CharacterName': 'Elèna',
+        'Backstory': 'Una città',
+        'Check Box 23': '2',
+      });
+      final ack = await full.apply(req);
+      expect(await full.apply(req), ack);
+      final saved = (await repo.getCharacter(c.id))!;
+      expect(saved.name, 'Elèna');
+      expect(saved.fields['CharacterName 2'], 'Elèna');
+      expect(saved.fields['Check Box 23'], 'expertise');
+      expect(
+        (await full.apply(
+          batch('a' * 32, {'Backstory': 'diversa', 'HPCurrent': '15'}),
+        ))['conflicts'],
+        ['Backstory'],
+      );
+      expect((await repo.getCharacter(c.id))!.fields['HPCurrent'], '28');
+      saved.fields['GP'] = '42';
+      await repo.saveCharacter(saved);
+      await full.undo(op);
+      final restored = (await repo.getCharacter(c.id))!;
+      expect(restored.name, c.name);
+      expect(restored.fields['GP'], '42');
+      expect(restored.fields['Backstory'], isNull);
+    },
+  );
+  test('rifiuta PF fuori intervallo e campi non previsti', () async {
+    final full = PiccoArchive(repo, c.id, allowFull: true);
+    final rows = (await full.read(full: true))['resources'] as Map;
+    c.fields['HPMax'] = '30';
+    await repo.saveCharacter(c);
+    final reply = await full.apply({
+      'layout': 2,
+      'id': c.id,
+      'operation': op,
+      'edits': {
+        'HPCurrent': {'value': '33', 'revision': rows['HPCurrent']['revision']},
+      },
+    });
+    expect(reply['range'], true);
+    expect(
+      ((reply['sheet'] as Map)['resources'] as Map)['HPMax']['value'],
+      '30',
+    );
+    for (final key in ['CharacterAppearanceImage', 'bogus']) {
+      await expectLater(
+        full.apply({
+          'layout': 2,
+          'id': c.id,
+          'operation': op,
+          'edits': {
+            key: {'value': '88', 'revision': rows['HPCurrent']['revision']},
+          },
+        }),
+        throwsA(isA<PiccoException>()),
+      );
+    }
+    expect((await repo.getCharacter(c.id))!.fields['HPCurrent'], '28');
+  });
+
+  test('scheda completa con miniatura, commento e 332 campi', () async {
+    final photo = img.Image(width: 2, height: 2)..clear(img.ColorRgb8(0, 0, 0));
+    c.fields['CharacterAppearanceImage'] = await repo.storeImage(
+      img.encodePng(photo),
+    );
+    c.comments['Spells 1015'] = 'Preparato ieri';
+    await repo.saveCharacter(c);
+    final full = PiccoArchive(repo, c.id, allowFull: true);
+    final data = await full.read(full: true);
+    expect((data['images'] as Map)['CharacterAppearanceImage'], 'f' * 2304);
+    final rows = data['resources'] as Map;
+    expect(rows.length, 333);
+    const key = 'note:Spells 1015';
+    await full.apply({
+      'layout': 2,
+      'id': c.id,
+      'operation': op,
+      'edits': {
+        key: {'value': 'Nota nuova', 'revision': rows[key]['revision']},
+      },
+    });
+    expect(
+      (await repo.getCharacter(c.id))!.comments['Spells 1015'],
+      'Nota nuova',
+    );
+    await full.undo(op);
+    expect(
+      (await repo.getCharacter(c.id))!.comments['Spells 1015'],
+      'Preparato ieri',
+    );
+  });
+  test(
+    'risposta e conflitto troppo grandi mantengono il valore sul telefono',
+    () async {
+      final full = PiccoArchive(repo, c.id, allowFull: true);
+      final rows = (await full.read(full: true))['resources'] as Map;
+      c.fields['Backstory'] = 'è' * 50000;
+      await repo.saveCharacter(c);
+      final large = throwsA(
+        isA<PiccoException>().having((e) => e.code, 'code', 'large'),
+      );
+      await expectLater(full.read(full: true), large);
+      await expectLater(
+        full.apply({
+          'layout': 2,
+          'id': c.id,
+          'operation': op,
+          'edits': {
+            'Backstory': {
+              'value': 'Nuova',
+              'revision': rows['Backstory']['revision'],
+            },
+          },
+        }),
+        large,
+      );
+      expect(
+        (await repo.getCharacter(c.id))!.fields['Backstory'],
+        c.fields['Backstory'],
+      );
+    },
+  );
+  test(
+    'BLE rifiuta una modifica che supera 96 KiB prima di salvarla',
+    () async {
+      final full = PiccoArchive(repo, c.id, allowFull: true);
+      final empty = await full.read(full: true);
+      c.fields['Backstory'] =
+          'x' * (98000 - utf8.encode(jsonEncode(empty)).length);
+      await repo.saveCharacter(c);
+      final resources = (await full.read(full: true))['resources'] as Map;
+      final batch = {
+        'layout': 2,
+        'id': c.id,
+        'operation': op,
+        'edits': {
+          'Allies': {
+            'value': 'a' * 1024,
+            'revision': resources['Allies']['revision'],
+          },
+        },
+      };
+      final result = await PiccoBle().respond(
+        full,
+        utf8.encode(jsonEncode(batch)),
+      );
+      expect(result.$1, 422);
+      expect(jsonDecode(utf8.decode(result.$2))['large'], true);
+      expect(
+        (await repo.getCharacter(c.id))!.fields['Allies'],
+        c.fields['Allies'],
+      );
+      await full.read(full: true);
     },
   );
 }
