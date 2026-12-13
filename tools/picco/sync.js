@@ -6,10 +6,17 @@ const PiccoSync = (() => {
     return {base, values: [[...base], [...base]], page: 0};
   }
 
+  function limits(state,resources){
+    const fields=state.local?.fields??{};
+    return resources.map((r,i)=>fields[['HPMax',null,'SlotsTotal 19','SlotsTotal 20'][i]]??r[2]);
+  }
+
   function validate(state, resources) {
+    const max=limits(state,resources);
+    if(max.some(n=>n!=null&&(!Number.isSafeInteger(n)||n<0)))throw Error('Massimo non valido');
     const valid = row => Array.isArray(row) && row.length === resources.length &&
       row.every((n,i) => Number.isSafeInteger(n) && n >= 0 &&
-        n <= (resources[i][2] ?? Infinity));
+        n <= (max[i] ?? Infinity));
     if (!Array.isArray(state?.values) || state.values.length !== 2 ||
         !state.values.every(valid) || !valid(state.base) ||
         !Number.isInteger(state.page) || !resources[state.page]) {
@@ -35,6 +42,7 @@ const PiccoSync = (() => {
 
   function reconcile(state, resources, choices = {}) {
     validate(state, resources);
+    const max=limits(state,resources);
     const next = structuredClone(state);
     const conflicts = [];
     state.base.forEach((base,i) => {
@@ -43,7 +51,7 @@ const PiccoSync = (() => {
       if (a !== base && b !== base) {
         const sum = a + b - base;
         const options = {picco:a, telefono:b};
-        if (Number.isSafeInteger(sum) && sum >= 0 && sum <= (resources[i][2] ?? Infinity)) {
+        if (Number.isSafeInteger(sum) && sum >= 0 && sum <= (max[i] ?? Infinity)) {
           options.combina = sum;
         }
         if (!Object.hasOwn(options, choices[i])) {
@@ -83,6 +91,6 @@ const PiccoSync = (() => {
     }
     return {commit, read:()=>structuredClone(data)};
   }
-  return {initial, reconcile, open};
+  return {initial, reconcile, open, limits};
 })();
 if (typeof module !== 'undefined') module.exports = PiccoSync;

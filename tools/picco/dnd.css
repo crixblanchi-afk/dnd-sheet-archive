@@ -9,51 +9,98 @@
   main:has(.dnd) .controls{margin:10px auto 14px;padding-block:8px}
   .device:has(.dnd){max-width:clamp(290px,calc(60vh - 120px),360px)}
 }
-#reader.dnd{overflow:hidden;position:relative}
-.ink{position:absolute;inset:0;display:grid;grid-template-rows:16cqw minmax(0,1fr) 17cqw;font:5cqw/1.3 system-ui;overflow-wrap:anywhere}
-.ink svg{width:7cqw;height:7cqw;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#reader.dnd button{display:flex;align-items:center;justify-content:center;gap:2cqw;width:auto;height:auto;border:0;border-radius:0;font:600 5cqw/1.15 system-ui;min-width:0}
-#reader.dnd button:is(:active,.current){color:#fff;background:#111}
-.ink small{display:block;font:700 3.8cqw/1.25 system-ui;letter-spacing:.035em}
-.ink .bar,.ink footer{display:grid;grid-template-columns:16cqw 1fr 16cqw;align-items:stretch}
-.ink .bar{border-bottom:2px solid}
-.ink .bar strong{align-self:center;font:bold 6.7cqw Georgia,serif}
-.ink footer{border-top:2px solid}
-#reader.dnd :is(.bar,footer) button{font-size:9cqw}
-.ink .bar svg{width:8cqw;height:8cqw}
-#reader.dnd button[data-center]{flex-direction:column;gap:0;font-size:5cqw}
-.sheetBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4cqw;text-align:left}
-.hero{display:flex;align-items:center;gap:3cqw;min-height:23cqw}
-.hero svg{width:16cqw;height:16cqw;stroke-width:1.2}
-.hero h2{line-height:1}
-.hero p{font-size:4.7cqw}
-.adjust,.metrics,.scores{display:grid;text-align:center;align-items:center;border-top:1px solid}
-.adjust{grid-template-columns:18cqw 1fr 18cqw;min-height:26cqw;border-top:2px solid}
-.adjust div{grid-column:2}
-#reader.dnd .adjust button{height:17cqw;border:2px solid;border-radius:2cqw;font-size:10cqw}
-.adjust b{font:bold 11cqw/1.1 Georgia,serif}
-.adjust em{font:600 6cqw system-ui}
-.metrics{grid-template-columns:repeat(3,1fr);min-height:19cqw}
-.metrics div+div{border-left:1px solid}
-.metrics b{font-size:7cqw}
-.scores{grid-template-columns:repeat(6,1fr);min-height:17cqw;border-bottom:1px solid}
-#reader.dnd .scores button{flex-direction:column;gap:0;height:100%;font-size:6cqw}
-.quick,.toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6cqw;padding:3cqw 0}
-#reader.dnd :is(.quick,.toc) button{justify-content:start;padding:1cqw 2cqw;min-height:13cqw;font-size:4.6cqw;border:1px solid;border-radius:1.5cqw}
-#reader.dnd .toc button{font-size:4.1cqw;gap:1cqw;padding-inline:1.2cqw;min-height:16cqw}
-#reader.dnd .toc button:first-child{grid-column:span 2}
-.ink h3{margin:4cqw 0 1cqw;font:bold 6.4cqw Georgia,serif;border-bottom:2px solid;padding-bottom:1cqw}
-.ink .prose{white-space:pre-wrap;line-height:1.45;margin:2cqw 0 5cqw}
-.ink .line,.ink .ability,.ink .spell,#reader.dnd .tier{border-bottom:1px solid #777;padding:3cqw 0}
-.ink .line,#reader.dnd .tier{display:flex;justify-content:space-between;align-items:baseline;gap:3cqw}
-.ink .line strong{text-align:right;white-space:pre-wrap}
-.ink .line span{min-width:24%}
-.ink .ability{display:grid;grid-template-columns:44% 15% 16% 25%;text-align:right}
-.ability b{text-align:left}
-#reader.dnd .tier{width:100%;padding:1cqw 0;min-height:9.8cqw}
-.tier b{font-size:4.4cqw}
-.legend{text-align:center;font-size:4.5cqw;margin:4cqw 0}
-.sheetBody img{display:block;max-width:100%;margin:2cqw auto;filter:grayscale(1)}
-.casting{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:2px solid}
-.casting .line{display:block;text-align:center;padding:1.5cqw 0;border:0}
-.casting span{display:block;font-size:4cqw}
+#reader.dnd{position:relative;overflow:hidden;background:#faf9f2}
+.ink{position:absolute;inset:2.7cqw 3cqw 0;font:4.7cqw/1.2 system-ui;overflow-wrap:anywhere}
+.leaves{height:calc(100% - 10cqw);columns:1;column-fill:auto;column-gap:0;overflow:hidden;text-align:left}
+.ink svg{height:6cqw;width:6cqw;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#reader .ink button{display:flex;align-items:center;justify-content:center;min-width:0;width:auto;height:auto;border:0;border-radius:0;font:inherit;color:inherit;overflow-wrap:anywhere}
+#reader .ink button:active,.ink .note:active{color:white;background:#111}
+.ink nav{height:10cqw;justify-content:center;gap:6cqw}
+#reader .ink nav button{width:15cqw;height:10cqw;font:bold 10cqw/1 Georgia,serif}
+#reader .ink nav [data-menu]{font:6cqw system-ui}
+.ink nav:before,.ink nav:after,.ink h3:after{content:'';height:3px;border-block:1px solid;flex:1}
+.ink .group{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2cqw;break-inside:avoid}
+.ink small,.ink .ability>small{font:700 3.45cqw/1.2 system-ui;letter-spacing:.015em;display:block}
+#reader .ink .field{flex-direction:column;gap:.45cqw;width:100%;min-height:8cqw;white-space:pre-wrap}
+.field b{font:600 5cqw/1.12 Georgia,serif;max-width:100%}
+.crest,.spellHead{display:flex;align-items:center;justify-content:center;gap:2cqw;break-inside:avoid}
+.crest svg{width:10cqw;height:10cqw;stroke-width:1.3}
+.crest b{font-size:9cqw;font-variant:small-caps}
+.subtitle{margin:1cqw 0 2cqw;border-block:1px solid}
+.subtitle b{font:500 4.5cqw system-ui}
+.combat{padding:0 2cqw}
+#reader .ink .combat button{height:23cqw;border:1.5px solid;border-radius:48%;box-shadow:inset 0 0 0 .7cqw #faf9f2,inset 0 0 0 1cqw #111}
+#reader .ink .combat .shield{border-radius:8% 8% 50% 50% / 10% 10% 40% 40%}
+.combat b,.heart b{font-size:8cqw}
+.heart,.dice,.passive,.casting{margin-top:2cqw;padding:1.3cqw 0;border:1px solid;border-radius:2cqw}
+.heart{border:3px double;align-items:center}
+.heart small:first-letter{font-size:1.05em}
+.heart .field:first-child small:before{content:'♥ '}
+.heart .field:first-child b{font-size:10cqw}
+.heart .field+.field,.dice .field+.field,.passive .field+.field{border-left:1px solid}
+.dice{align-items:center;margin-top:1.4cqw;padding:0}
+.death>div,.skillBox>div,.spell{display:flex;align-items:center}
+#reader .ink .mark{width:7.3cqw;height:7.3cqw;font:6cqw/1 system-ui;flex:none}
+.six{margin-top:2cqw}
+.ability{border:1.5px solid;border-radius:4cqw .8cqw;text-align:center;padding:1cqw 1.2cqw 0;box-shadow:inset 0 0 0 .6cqw #faf9f2,inset 0 0 0 .85cqw #111}
+.ability>div{display:flex;align-items:center;justify-content:center;gap:1cqw}
+#reader .ink .score{border:1px solid;border-radius:50%;height:9cqw;width:10cqw;flex:none}
+.mod b{font-size:8cqw}
+.save{white-space:nowrap;border-top:1px solid;margin:1cqw 0 .8cqw;font-size:3.7cqw}
+.passive{border-inline:0;border-radius:0}
+.ink h3{display:flex;align-items:center;gap:1.5cqw;font:bold 5.2cqw Georgia,serif;margin:0 0 1.5cqw;break-after:avoid}
+.ink .skills{display:block;columns:2;column-gap:2cqw}
+.skillBox,.note,.attack,.tier,.toc button{border:1px solid;border-radius:3cqw .6cqw;padding:1.7cqw;margin-bottom:2cqw;break-inside:avoid}
+.skillBox h3{justify-content:space-between;font-size:4.9cqw;border-bottom:1px solid;padding-bottom:1cqw}
+.skillBox h3:after{display:none}
+#reader .skillBox .field{flex-direction:row;justify-content:space-between;min-height:9.5cqw}
+.skillBox small{text-transform:none;text-align:left}
+.skillBox b{font-size:4.7cqw;flex:none;white-space:nowrap}
+.legend{text-align:center;font-size:4cqw;margin:1cqw 0 2cqw}
+.attack{display:grid;grid-template-columns:10cqw 1fr 26cqw;align-items:center;padding:2cqw;gap:2cqw}
+.attack svg{width:9cqw;height:9cqw}
+.attack .field:last-child{grid-column:1/-1;border-top:1px solid;padding-top:1cqw}
+.note{cursor:pointer;break-inside:auto;box-decoration-break:clone;padding:2.4cqw}
+.note>div{font:5cqw/1.35 Georgia,serif;white-space:pre-wrap}
+.large{min-height:44cqw}
+.personal{min-height:35cqw}
+.pack{min-height:77cqw}
+#reader .coins button{border:3px double;border-radius:50%;min-height:17cqw}
+.coins,.casting{margin-bottom:3cqw}
+#reader .ink :is(.tier,.toc button){border:1px solid;padding:1cqw;border-radius:3cqw .5cqw;gap:2cqw;margin:0;min-height:21cqw}
+#reader .ink .tier{justify-content:start;padding:2cqw;font-weight:bold}
+.tier b{font:700 7cqw Georgia;border:3px double;border-radius:50%;width:13cqw;height:13cqw;display:grid;place-items:center}
+.tier span{font-size:4cqw}
+.spellHead{margin-bottom:2cqw;height:17cqw;border:3px double;border-radius:2cqw;text-align:center;justify-content:space-evenly}
+#reader .spellHead button[data-go]{gap:1cqw;font:bold 7cqw Georgia}
+#reader .spellHead .field{width:24%}
+.spell{border-bottom:1px solid;gap:.5cqw;break-inside:avoid;min-height:15cqw}
+#reader .spell .field{align-items:start;text-align:left}
+.ink img{max-width:100%;max-height:46cqw;display:block;margin:2cqw auto;filter:grayscale(1)}
+#reader .ink .pairs .field,#reader .leaves>.field{padding:2cqw 0;border-bottom:1px solid;min-height:19cqw}
+#reader .ink .toc button{flex-direction:column;min-height:28cqw;font-weight:bold}
+.toc svg{width:10cqw;height:10cqw}
+#reader .ink .toc .current,.writer [data-ok]{color:white;background:#111}
+dialog.writer{position:fixed;inset:auto;margin:0;padding:0;max-height:none;max-width:none;container-type:inline-size;color:black;background:#faf9f2;border:1px solid;border-radius:0}
+.writer>div{height:100%;display:flex;flex-direction:column;gap:2cqw;padding:2cqw;font:5cqw system-ui}
+.writer strong{max-height:15cqw;overflow:auto}
+.writer textarea{min-height:0;flex:1;resize:none;font:6cqw/1.25 Georgia;background:white;color:black;padding:2cqw;border:1px solid}
+.writer output{font-size:4cqw}
+.writer .keys>div,.writer .commands{display:flex;gap:.8cqw;margin-top:1cqw}
+.writer button{min-width:0;min-height:12cqw;flex:1;padding:0;border:1px solid;border-radius:1cqw;font:500 5.2cqw system-ui}
+.writer [data-key="Spazio"]{flex:2}
+
+#reader .save .field{width:auto;min-height:7cqw}
+.ink .folio{break-inside:auto;gap:1cqw 3cqw}
+.spell .field b{font-size:4.6cqw}
+#reader .ink .passive{margin-top:1.6cqw;padding:1cqw 0}
+#reader .ink .pairs{border:3px double;border-radius:4cqw .8cqw;padding:1cqw;margin:3cqw 0}
+#reader .ink .pairs .field:nth-last-child(-n+2){border-bottom:0}
+.ink .pairs .field:nth-child(even){border-left:1px solid}
+.writer.numeric textarea{font:bold 12cqw/1.3 Georgia;text-align:center;padding:6cqw 1cqw}
+.writer.numeric .keys>div:not(:last-child) button{font-size:7cqw;min-height:16cqw}
+#reader .leaves>.field{min-height:12cqw;padding:1cqw 0}
+#reader .ink .coins button{min-height:17cqw}
+#reader .ink .skillBox .field{min-height:9cqw}
+#reader .ink .field b{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#reader .ink .folio .field b{-webkit-line-clamp:2}

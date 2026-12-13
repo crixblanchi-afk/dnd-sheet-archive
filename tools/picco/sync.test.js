@@ -60,3 +60,19 @@ test('recupera le variazioni pendenti della prima demo',()=>{
   assert.deepEqual(state.base,[28,3]);
   assert.deepEqual(reconcile(state,resources).next.base,[26,2]);
 });
+
+test('massimi modificati e note sopravvivono a sincronizzazione e ripristino',()=>{
+  const storage=memory(), restart=()=>open(storage,'max',resources);
+  const local=restart(), state=initial(resources);
+  state.local={fields:{HPMax:50,Backstory:'Note locali'}};
+  state.values[0][0]=42;
+  local.commit(state,'PF massimi');
+  local.commit(reconcile(state,resources).next,'Sync');
+  const saved=restart().read();
+  assert.equal(saved.current.values[1][0],42);
+  assert.deepEqual(saved.current.local,state.local);
+  assert.deepEqual(saved.past[0].state,state);
+  state.local.fields.HPMax=40;
+  assert.throws(()=>local.commit(state,'Riduzione non valida'));
+  assert.deepEqual(restart().read(),saved);
+});

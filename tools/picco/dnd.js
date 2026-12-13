@@ -48,8 +48,6 @@ function exampleSheet(schema) {
 }
 
 function createDndView(root, schema) {
-  const demo=exampleSheet(schema);
-  const names=['Riepilogo','Identità','Salute','Caratteristiche','Abilità','Attacchi','Incantesimi','Inventario','Privilegi','Personalità','Aspetto','Storia e alleati','Commenti'];
   const paths=[
     'M3 11 12 3 21 11 M6 9v12h12V9 M10 21v-7h4v7',
     'M7 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M3 22a9 7 0 0 1 18 0',
@@ -67,175 +65,238 @@ function createDndView(root, schema) {
   ];
   const icon=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
   const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  const labelMap=new Map();
-  let section=0,level=-1,menu=false,character=demo,blobs={},options,scroll=0,previousScroll=0,bookScroll=0;
-  let fields={};
-  const get=k=>escape(fields[k]??'')||'—';
-  const checked=k=>fields[k]===true||fields[k]==='expertise';
-  const marker=k=>fields[k]==='expertise'?'◆':checked(k)?'●':'○';
-  const comments=()=>Object.entries(character.comments??{}).filter(([,v])=>String(v).trim());
-  const go=(i,body,cls='')=>`<button class="${cls}" data-go="${i}">${body}</button>`;
-  const title=t=>`<h3>${t}</h3>`;
-  function row(key,label) {
-    labelMap.set(key,label);
-    return `<div class="line"><span>${escape(label)}</span><strong>${get(key)}</strong></div>`;
+  const demo=exampleSheet(schema);
+  const pages=['Personaggio','Abilità','Attacchi','Magia','Inventario','Privilegi','Identità','Personalità','Storia','Commenti'];
+  const symbols=[3,4,5,6,7,8,1,9,11,12];
+  const labels=new Map();
+  const cast=[['Spellcasting Class 2','Classe'],['SpellcastingAbility 2','Caratt.'],['SpellSaveDC  2','CD'],['SpellAtkBonus 2','Attacco']];
+  let section=0,leaf=0,menu=false,character=demo,blobs={},options,fields,comments,editor;
+  const writable=()=>character===demo?!options.readOnly:!character.locked;
+  const val=k=>escape(fields[k]??(k==='CharacterName'?character.name:''))||'—';
+  function field(k,l,kind='text',cls='',label=true){
+    labels.set(k,l);
+    return `<button class="field ${cls}" data-field="${escape(k)}" data-kind="${kind}" aria-label="${escape(l)}">${label?'<small>'+escape(l)+'</small>':''}<b>${val(k)}</b></button>`;
   }
-  const rows=list=>list.map(([k,l])=>row(k,l)).join('');
-  function block(k,l){
-    labelMap.set(k,l);
-    return title(l)+`<p class="prose">${get(k)}</p>`;
+  const number=(k,l,cls='')=>field(k,l,'number',cls);
+  const group=(body,n=2,cls='')=>`<div class="group ${cls}" style="--n:${n}">${body}</div>`;
+  const pair=items=>group(items.map(([k,l])=>field(k,l)).join(''),2,'pairs');
+  function mark(k,l,skill=false){
+    labels.set(k,l);
+    const v=fields[k];
+    return `<button class="mark" data-field="${escape(k)}" data-kind="${skill?'skill':'check'}" aria-label="${escape(l)}">${v==='expertise'?'◆':v===true?'●':'○'}</button>`;
+  }
+  function note(k,l,i,cls='',comment=false){
+    if(!comment)labels.set(k,l);
+    const value=comment?escape(comments[k]):val(k);
+    return `<div class="note ${cls}" role="button" tabindex="0" data-field="${escape(k)}" data-kind="${comment?'comment':'memo'}"><h3>${icon(i)}${escape(l)}</h3><div>${value}</div></div>`;
   }
   function picture(k,l){
-    labelMap.set(k,l);
+    labels.set(k,l);
     let data=fields[k];
     if(!data)return '';
     if(String(data).startsWith('blob:'))data=blobs[data];
     const type=typeof data==='string'&&[['iVBOR','png'],['/9j/','jpeg'],['UklG','webp'],['R0lG','gif']].find(([prefix])=>data.startsWith(prefix));
-    return title(l)+(type&&/^[A-Za-z0-9+/=\s]+$/.test(data)?
-      `<img alt="${l}" src="data:image/${type[1]};base64,${data}">`:'Immagine non disponibile');
+    return type&&/^[A-Za-z0-9+/=\s]+$/.test(data)?
+      `<img alt="${l}" src="data:image/${type[1]};base64,${data}">`:'Immagine non disponibile';
   }
-  function adjust(i,label,value,max){
-    const button=d=>`<button aria-label="${d<0?'Riduci':'Aumenta'} ${label}" data-index="${i}" data-delta="${d}" ${(d<0?value<=0:value>=max)?'disabled':''}>${d<0?'−':'+'}</button>`;
-    const editable=character===demo&&!options.readOnly&&i<4;
-    return `<div class="adjust">${editable?button(-1):''}<div><small>${label}</small><b>${escape(value)}${max===Infinity?'':`<em> / ${escape(max)}</em>`}</b></div>${editable?button(1):''}</div>`;
-  }
-  function health(){
-    labelMap.set('HPCurrent','PF attuali');labelMap.set('HPMax','PF massimi');labelMap.set('HPTemp','PF temporanei');
-    return adjust(0,'Punti ferita',fields.HPCurrent??'—',fields.HPMax??'—');
-  }
-  function stats(list){
-    return `<div class="metrics">${list.map(([k,l])=>`<div><small>${l}</small><b>${get(k)}</b></div>`).join('')}</div>`;
-  }
+  const crest=()=>`<div class="crest">${icon(3)}${field('CharacterName','Nome','text','',false)}${icon(3)}</div>`;
   function home(){
-    return `<div class="hero">${icon(3)}<div><h2>${escape(character.name)}</h2><p>${get('ClassLevel')}</p></div></div>`+
-      health()+stats([['AC','CA'],['Initiative','Iniziativa'],['Speed','Velocità']])+
-      `<div class="scores">${schema.abilities.map(([,short,score,mod])=>go(3,`<small>${short}</small><b>${get(mod)}</b>`)).join('')}</div>
-      <div class="quick">${[2,5,4,6,7,8].map(i=>go(i,icon(i)+names[i])).join('')}</div>`;
+    return crest()+group(field('ClassLevel','Classe e livello','text','',false)+field('Race ','Razza','text','',false),2,'subtitle')+
+      group(number('AC','CA','shield')+number('Initiative','Iniziativa','round')+field('Speed','Velocità','text','shield'),3,'combat')+
+      group(number('HPCurrent','Punti ferita')+number('HPMax','Massimi')+number('HPTemp','Temp.'),3,'heart')+
+      group(field('HD','Dadi vita')+field('HDTotal','Totali')+
+        '<div class="death">'+schema.death.map((keys,i)=>'<div>'+(i?'✕':'✓')+keys.map((k,j)=>mark(k,(i?'Fallimenti ':'Successi ')+(j+1))).join('')+'</div>').join('')+'</div>',3,'dice')+
+      group(schema.abilities.map(([name,abbr,score,mod,save,box])=>
+        `<div class="ability"><small>${abbr}</small><div>${field(mod,name+' · Mod.','number','mod',false)}${field(score,name,'number','score',false)}</div><div class="save">${mark(box,name+' · Competenza')}TS ${field(save,name+' · TS','number','',false)}</div></div>`).join(''),3,'six')+
+      group(number('ProfBonus','Competenza')+number('Passive','Perc. passiva')+number('Inspiration','Ispirazione'),3,'passive');
   }
-  const cast=[['Spellcasting Class 2','Classe'],['SpellcastingAbility 2','Caratteristica'],['SpellSaveDC  2','CD salvezza'],['SpellAtkBonus 2','Bonus attacco']];
+  function skills(){
+    return group(schema.abilities.map(([name,abbr,,mod])=>{
+      const items=schema.skills.filter(([,a])=>a===abbr);
+      if(!items.length)return '';
+      return `<div class="skillBox"><h3>${name} <b>${val(mod)}</b></h3>`+
+        items.map(([l,,k,b])=>`<div>${mark(b,l+' · Competenza',true)}${field(k,l,'number')}</div>`).join('')+'</div>';
+    }).join(''),2,'skills')+'<div class="legend">● Competenza　 ◆ Maestria</div>'+number('Passive','Percezione passiva','passive');
+  }
   function magic(){
-    if(level<0)return '<div class="casting">'+rows(cast)+'</div>'+
-      schema.levels.map(({title,total,spent,rows},n)=>{
-        const count=rows.filter(([k,b])=>fields[k]||checked(b)).length;
-        const slots=n&&fields[total]!=null?` · ${remaining(total,spent)}/${get(total)} slot`:'';
-        return `<button class="tier" data-level="${n}"><span>${title}</span><b>${count} ${count===1?"noto":"noti"}${slots} ›</b></button>`;
-      }).join('');
-    const spell=schema.levels[level];
-    const items=spell.rows.filter(([k,b])=>fields[k]||checked(b));
-    let out='';
-    if(level){
-      const max=fields[spell.total];
-      if(max!=null&&max!=='')out+=adjust(level+1,'Slot rimasti',remaining(spell.total,spell.spent),max);
-      out+=row(spell.spent,'Slot consumati')+row(spell.total,'Slot totali');
-      out+='<p class="legend">● Preparato　 ○ Non preparato</p>';
-    }
-    return out+(items.map(([k,b])=>`<div class="spell">${b?marker(b):'✦'} ${get(k)}</div>`).join('')||'<p>Nessun incantesimo annotato.</p>');
+    return group(cast.map(([k,l],i)=>field(k,l,i>1?'number':'text')).join(''),2,'casting')+
+      group(schema.levels.map(({title,total,spent,rows},n)=>{
+        const count=rows.filter(([k])=>fields[k]).length;
+        const max=fields[total],left=Number(max)-Number(fields[spent]||0);
+        const slots=n&&max!=null&&max!==''?`<span>${left>=0?left:'—'}/${val(total)} slot</span>`:'';
+        return `<button class="tier" data-go="${10+n}" aria-label="${title}"><b>${n||'✦'}</b><div>${n?'Livello '+n:title}<small>${count} noti</small>${slots}</div></button>`;
+      }).join(''),2,'book');
   }
-  function remaining(total,spent){
-    const n=Number(fields[total])-Number(fields[spent]||0);
-    return Number.isSafeInteger(n)&&n>=0?n:'—';
+  function spells(n){
+    const {title,total,spent,rows}=schema.levels[n];
+    const left=Number(fields[total])-Number(fields[spent]||0);
+    return `<div class="spellHead"><button data-go="3" aria-label="Grimorio">${icon(6)}${n||'✦'}</button>`+
+      (n?number(total,'Slot totali')+number(spent,'Usati')+`<div><small>Rimasti</small>${Number.isInteger(left)&&left>=0?left:'—'}</div>`:'Trucchetti')+'</div>'+
+      (n?'<div class="legend">● Preparato　 ○ Non preparato</div>':'')+
+      group(rows.map(([k,b],j)=>{
+        const l=title+' · '+(fields[k]||('Riga '+(j+1)));
+        return '<div class="spell">'+(b?mark(b,l+' · Preparato'):'✦')+field(k,l,'text','',false)+'</div>';
+      }).join(''),2,'folio');
   }
   function content(i){
     switch(i){
       case 0:return home();
-      case 1:return row('CharacterName','Nome')+rows(schema.identity)+row('Inspiration','Ispirazione')+row('ProfBonus','Competenza')+row('Passive','Percezione passiva');
-      case 2:return health()+adjust(1,'PF temporanei',fields.HPTemp??'—',Infinity)+
-        rows([['AC','Classe armatura'],['Initiative','Iniziativa'],['Speed','Velocità'],['HDTotal','Dadi vita totali'],['HD','Dadi vita rimasti']])+
-        title('Tiri salvezza contro morte')+schema.death.map((group,n)=>{
-          const label=n?'Fallimenti':'Successi';
-          group.forEach((k,j)=>labelMap.set(k,label+' '+(j+1)));
-          return `<div class="line">${label}<strong>${group.map(marker).join(' ')}</strong></div>`;
-        }).join('');
-      case 3:return '<p class="legend">Punteggio · Modificatore · Salvezza</p>'+schema.abilities.map(([name,,score,mod,save,box])=>{
-        [score,mod,save,box].forEach((k,j)=>labelMap.set(k,name+' · '+['Punteggio','Modificatore','Salvezza','Competenza'][j]));
-        return `<div class="ability"><b>${name}</b><span>${get(score)}</span><span>${get(mod)}</span><span>${marker(box)} ${get(save)}</span></div>`;
-      }).join('')+'<p class="legend">● Competente nel tiro salvezza</p>'+row('ProfBonus','Bonus competenza');
-      case 4:return '<p class="legend">● Competenza　 ◆ Maestria</p>'+schema.skills.map(([name,ability,k,b])=>{
-        labelMap.set(b,name+' · Competenza');
-        return row(k,marker(b)+' '+name+' · '+ability);
-      }).join('')+row('Passive','Percezione passiva');
-      case 5:return schema.attacks.map(([name,bonus,damage],n)=>title('Attacco '+(n+1))+row(name,'Nome')+row(bonus,'Bonus')+row(damage,'Danni e tipo')).join('')+block('AttacksSpellcasting','Attacchi e incantesimi');
-      case 6:return magic();
-      case 7:return title('Monete')+rows(schema.coins)+block('Equipment','Equipaggiamento')+block('Treasure','Tesoro');
-      case 8:return block('Features and Traits','Privilegi e tratti')+block('Feat+Traits','Altri privilegi e tratti')+block('ProficienciesLang','Competenze e linguaggi');
-      case 9:return schema.traits.map(([k,l])=>block(k,l)).join('');
-      case 10:return picture('CharacterAppearanceImage','Ritratto')+rows(schema.appearance);
-      case 11:return row('CharacterName 2','Nome sulla seconda pagina')+block('Backstory','Storia')+block('FactionName','Fazione')+picture('FactionSymbolImage','Simbolo')+block('Allies','Alleati e organizzazioni');
-      case 12:return comments().map(([k,v])=>title(escape(labelMap.get(k)??k))+`<p class="prose">${escape(v)}</p>`).join('')||'Nessun commento.';
+      case 1:return skills();
+      case 2:return schema.attacks.map(([k,b,d],j)=>'<div class="attack">'+icon(5)+field(k,'Attacco '+(j+1))+number(b,'Bonus')+field(d,'Danni e tipo')+'</div>').join('')+note('AttacksSpellcasting','Attacchi e incantesimi',5,'large');
+      case 3:return magic();
+      case 4:return group(schema.coins.map(([k,l])=>number(k,l)).join(''),5,'coins')+note('Equipment','Equipaggiamento',7,'pack')+note('Treasure','Tesoro',8,'large');
+      case 5:return note('Features and Traits','Privilegi e tratti',8,'large')+note('Feat+Traits','Altri privilegi e tratti',3,'large')+note('ProficienciesLang','Competenze e linguaggi',6,'large');
+      case 6:return crest()+pair(schema.identity)+picture('CharacterAppearanceImage','Ritratto')+pair(schema.appearance);
+      case 7:return schema.traits.map(([k,l],j)=>note(k,l,[1,8,2,9][j],'personal')).join('');
+      case 8:return field('CharacterName 2','Nome sulla seconda pagina')+note('Backstory','Storia',11,'large')+field('FactionName','Fazione')+picture('FactionSymbolImage','Simbolo')+note('Allies','Alleati e organizzazioni',1,'large');
+      case 9:return Object.entries(comments).map(([k])=>note(k,labels.get(k)??k,12,'',true)).join('')||'<p>Nessun commento.</p>';
+      default:return spells(i-10);
     }
   }
-  function mapFields(){
-    labelMap.clear();
-    for(let i=1;i<12;i++)if(i!==6)content(i);
-    rows(cast);
-    schema.levels.forEach(({title,total,spent,rows})=>{
-      if(total){labelMap.set(total,title+' · Slot totali');labelMap.set(spent,title+' · Slot consumati');}
-      rows.forEach(([k,b],i)=>{
-        const l=title+' · '+(fields[k]||('Riga '+(i+1)));
-        labelMap.set(k,l);
-        if(b)labelMap.set(b,l+' · Preparato');
-      });
-    });
+  function pane(){return root.querySelector('.leaves')}
+  function position(){
+    const el=pane();
+    if(!el?.clientWidth)return;
+    const last=Math.max(0,Math.round(el.scrollWidth/el.clientWidth)-1);
+    leaf=Math.min(leaf,last);
+    el.scrollLeft=leaf*el.clientWidth;
+    return last;
   }
   function render(next){
     if(next)options=next;
     fields={...character.fields};
+    comments={...character.comments};
     if(character===demo){
+      Object.assign(fields,options.local?.fields);
+      Object.assign(comments,options.local?.comments);
       const [hp,temp,one,two]=options.values;
-      Object.assign(fields,{HPCurrent:hp,HPTemp:temp,'SlotsRemaining 19':4-one,'SlotsRemaining 20':3-two});
+      Object.assign(fields,{HPCurrent:hp,HPTemp:temp,'SlotsRemaining 19':fields['SlotsTotal 19']-one,'SlotsRemaining 20':fields['SlotsTotal 20']-two});
     }
-    if(!labelMap.size)mapFields();
-    const heading=menu?'Indice':level>=0?schema.levels[level].title:names[section];
-    const body=menu?`<div class="toc">${names.map((n,i)=>go(i,icon(i)+n,section===i?'current':'')).join('')}</div>`:content(section);
-    root.innerHTML=`<article class="ink"><div class="bar">
-      <button data-menu aria-label="${menu?'Chiudi indice':'Indice'}">${menu?'×':'☰'}</button>
-      <strong>${heading}</strong><button data-go="0" aria-label="Riepilogo">${icon(0)}</button>
-      </div><div class="sheetBody">${body}</div>
-      <footer><button data-step="-1" aria-label="Precedente">‹</button>
-      <button data-center><small>${character!==demo?'Sola lettura':options.status}</small><span></span></button>
-      <button data-step="1" aria-label="Successiva">›</button></footer></article>`;
-    const pane=root.querySelector('.sheetBody');
-    pane.scrollTop=scroll;
-    function update(){
-      if(!pane.isConnected)return;
-      scroll=pane.scrollTop;
-      const more=pane.scrollHeight>pane.clientHeight+1;
-      const where=menu?'Torna alla scheda':level>=0?'Grimorio':section?'Indice':'Tutte le sezioni';
-      root.querySelector('footer span').textContent=where+(more?' · '+(scroll>1?'↑':'')+(scroll+pane.clientHeight<pane.scrollHeight-1?'↓':''):'');
-    }
-    pane.onscroll=update;
-    pane.querySelectorAll('img').forEach(img=>img.onload=update);
-    update();
+    if(!labels.size)for(let i=0;i<20;i++)if(i!==9)content(i);
+    const index=()=>group(pages.map((l,i)=>`<button data-go="${i}" class="${i===(section>=10?3:section)?'current':''}">${icon(symbols[i])}${l}</button>`).join(''),2,'toc');
+    root.innerHTML=`<article class="ink"><div class="leaves">${menu?index():content(section)}</div>
+      <nav><button data-step="-1" aria-label="Precedente">‹</button><button data-menu aria-label="Indice">${menu?'×':'☰'}</button><button data-step="1" aria-label="Successiva">›</button></nav></article>`;
+    position();
   }
-  function move(i){
-    section=(i+names.length)%names.length;
-    level=-1;menu=false;scroll=0;render();
+  function move(i,last=false){
+    section=(i+20)%20;menu=false;leaf=last?Infinity:0;render();
+  }
+  let bookmark=0;
+  function toggle(){
+    if(!menu)bookmark=leaf;
+    menu=!menu;leaf=menu?0:bookmark;render();
   }
   function step(dir){
-    const pane=root.querySelector('.sheetBody');
-    if(dir>0?pane.scrollTop+pane.clientHeight<pane.scrollHeight-1:pane.scrollTop>1){
-      pane.scrollTop+=dir*(pane.clientHeight-54);
-    }else if(menu){toggleMenu();}
-    else if(level>=0){level=(level+dir+10)%10;scroll=0;render();}
-    else move(section+dir);
+    if(editor)return;
+    if(menu)return toggle();
+    const last=position()||0;
+    if(dir>0?leaf<last:leaf>0){leaf+=dir;position();return}
+    if(section>=10)move(section+dir<10||section+dir>19?3:section+dir,dir<0);
+    else move((section+dir+10)%10,dir<0);
   }
-  function toggleMenu(){
-    if(!menu)previousScroll=scroll;
-    menu=!menu;
-    scroll=menu?0:previousScroll;
+  function store(k,kind,v){
+    if(!writable())return;
+    if(character===demo){
+      const error=options.edit(k,kind,v,labels.get(k)??k);
+      if(error)return error;
+    }else{
+      const data=kind==='comment'?character.comments:character.fields;
+      const changed=[];
+      const update=(obj,key,value,clock)=>{
+        if(obj[key]===value)return;
+        obj[key]=value;
+        changed.push(clock);
+      };
+      if(kind!=='comment'&&['CharacterName','CharacterName 2'].includes(k)){
+        update(character,'name',v,'name');
+        for(const name of ['CharacterName','CharacterName 2'])update(data,name,v,'field:'+name);
+      }else update(data,k,v,(kind==='comment'?'comment:':'field:')+k);
+      if(!changed.length)return;
+      // Preserve the clock floor of older JSON backups when updating individual fields.
+      if(character.updatedAt){
+        character.clocks??={};
+        character.clockFloor??=character.updatedAt;
+        let time=Date.now();
+        for(const stamp of [character.updatedAt,character.clockFloor,...Object.values(character.clocks)]){
+          const date=Date.parse(stamp);
+          if(Number.isFinite(date))time=Math.max(time,date+1);
+        }
+        character.updatedAt=new Date(time).toISOString();
+        for(const key of changed)character.clocks[key]=character.updatedAt;
+      }
+      options.previewChanged?.(character);
+    }
+    labels.clear();
     render();
+  }
+  function edit(k,kind){
+    const value=(kind==='comment'?comments[k]:fields[k]??(k==='CharacterName'?character.name:''))??'';
+    if(writable()&&(kind==='check'||kind==='skill')){
+      return store(k,kind,value===true?(kind==='skill'?'expertise':false):value==='expertise'?false:true);
+    }
+    const dialog=document.createElement('dialog');
+    editor=dialog;
+    dialog.className='writer';
+    const label=labels.get(k)??k;
+    dialog.innerHTML=`<div><strong>${escape(label)}</strong><textarea inputmode="none" aria-label="Valore" spellcheck="false"></textarea><output></output><div class="keys"></div><div class="commands"><button data-cancel>Annulla</button><button data-ok>Salva</button></div></div>`;
+    document.body.append(dialog);
+    const input=dialog.querySelector('textarea'),keys=dialog.querySelector('.keys');
+    input.value=String(value);
+    function fit(){
+      const r=root.getBoundingClientRect();
+      Object.assign(dialog.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+    }
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(root);
+    dialog.onclose=()=>{observer.disconnect();dialog.remove();editor=null};
+    let mode=kind==='number'?'123':'abc',upper=false;
+    function keyboard(){
+      dialog.classList.toggle('numeric',mode==='123');
+      const lines=mode==='123'?['789+','456−','123/','0.,⌫']:mode==='abc'?['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫','àèéìòù,.’']:['1234567890','!?#%&*()⌫','+-=/:;«»"','@_[]{}<>'];
+      const key=c=>`<button data-key="${escape(c)}">${escape(c)}</button>`;
+      keys.innerHTML=lines.map(line=>'<div>'+Array.from(upper?line.toUpperCase():line,key).join('')+'</div>').join('')+
+        '<div>'+[mode==='abc'?'123':'abc',mode==='sym'?'123':'#+=','Spazio','↵'].map(key).join('')+'</div>';
+    }
+    if(writable())keyboard();
+    else{
+      input.readOnly=true;
+      dialog.querySelector('[data-ok]').hidden=true;
+      dialog.querySelector('[data-cancel]').textContent='Chiudi';
+    }
+    dialog.onpointerdown=e=>{if(e.target.closest('button'))e.preventDefault()};
+    dialog.onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b.hasAttribute('data-cancel'))return dialog.close();
+      if(b.hasAttribute('data-ok')){
+        const error=store(k,kind,input.value);
+        if(error)dialog.querySelector('output').textContent=error;
+        else dialog.close();
+        return;
+      }
+      const c=b.dataset.key;
+      if(['abc','123','#+='].includes(c)){mode=c==='#+='?'sym':c;upper=false;keyboard();return}
+      if(c==='⇧'){upper=!upper;keyboard();return}
+      let a=input.selectionStart,z=input.selectionEnd;
+      if(c==='⌫'&&a===z&&a)a-=Array.from(input.value.slice(0,a)).pop().length;
+      input.setRangeText(({'⌫':'','Spazio':' ','↵':'\n','−':'-'})[c]??c,a,z,'end');
+      if(upper){upper=false;keyboard()}
+      input.focus();input.scrollTop=input.scrollHeight;
+    };
+    dialog.showModal();input.focus();input.select();
   }
   function action(data){
     if(data.go!=null)move(Number(data.go));
-    else if(data.level!=null){bookScroll=scroll;level=Number(data.level);scroll=0;render();}
-    else if(data.menu!=null||data.center!=null){
-      if(data.center!=null&&level>=0&&!menu){level=-1;scroll=bookScroll;render();}
-      else toggleMenu();
-    }else return false;
+    else if(data.menu!=null)toggle();
+    else if(data.field!=null)edit(data.field,data.kind);
+    else return false;
     return true;
   }
   function select(c=demo,images={}){
-    character=c;blobs=images;labelMap.clear();move(0);
+    character=c===demo?demo:structuredClone({...c,comments:c.comments??{}});
+    blobs=images;labels.clear();move(0);
   }
-  return {render,step,action,select,keys:()=>Array.from(labelMap.keys())};
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(position).observe(root);
+  return {render,step,action,select,keys:()=>Array.from(labels.keys())};
 }

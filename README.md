@@ -146,11 +146,16 @@ Apri `tools/picco/index.html` in Chromium per simulare telefono e lettore
 con dati fittizi. La prova nel browser usa la memoria locale del profilo.
 La scelta di sommare le variazioni è disponibile solo nella simulazione.
 
-Nel simulatore D&D, apri **☰** per consultare i tre fogli organizzati in
-13 sezioni. Scorri o usa ↑ e ↓ per sfogliare. **Apri JSON** mostra una
-scheda o un archivio locale in sola lettura. **Torna all’esempio** riprende
-la simulazione con i suoi contatori. La vista completa è un prototipo per
-il browser. Il firmware continua a ricevere solo le risorse supportate.
+Nel simulatore D&D, sfoglia le pagine in orizzontale con un gesto o con
+← e →. **☰** apre l’indice. Tocca un campo per scrivere con la tastiera
+a schermo e un cerchio per cambiare la spunta. Le modifiche all’esempio
+restano nella cronologia locale. Solo PF, PF temporanei e slot dei primi
+due livelli si sincronizzano con la scheda classica simulata.
+
+Con **Apri JSON** puoi modificare una copia temporanea di una scheda o
+di un archivio. Usa **Scarica copia** prima di uscire. Le schede bloccate
+restano in sola lettura. Il prototipo completo gira nel browser e non
+cambia il firmware del Picco.
 
 Dopo una modifica a `vertical_sheet_schema.dart`, rigenera lo schema con
 `dart tools/picco/generate_schema.dart` dalla radice del progetto.

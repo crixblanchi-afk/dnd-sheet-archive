@@ -100,10 +100,11 @@ fieldset label{padding:5px}
 <button id="backup">Cronologia e ripristino</button>
 <section id="importArea" hidden>
 <h2>La tua scheda D&amp;D</h2>
-<p>Anteprima locale in sola lettura. Apri una scheda o un archivio JSON senza modificare i dati.</p>
+<p>Apri un JSON e modifica una copia temporanea. Scaricala prima di uscire.</p>
 <button id="pick">Apri JSON</button>
 <input type="file" id="json" accept=".json,application/json" hidden>
 <select id="characters" aria-label="Personaggio" hidden></select>
+<button id="download" hidden>Scarica copia</button>
 <button id="exitPreview" hidden>Torna all’esempio</button>
 <p id="error" role="alert"></p>
 </section>
@@ -128,7 +129,10 @@ fieldset label{padding:5px}
 const byId=id=>document.getElementById(id);
 const dndView=createDndView(byId('reader'),dndSchema);
 const caption=document.querySelector('.device .caption'),originalCaption=caption.textContent;
-byId('pick').onclick=()=>byId('json').click();
+let previewChanged,unsaved=false;
+function discard(){return !unsaved||confirm('Uscire senza scaricare le modifiche alla copia?')}
+window.onbeforeunload=e=>{if(unsaved){e.preventDefault();e.returnValue=true}};
+byId('pick').onclick=()=>{if(discard())byId('json').click()};
 byId('json').onchange=async e=>{
   const file=e.target.files[0];
   if(!file)return;
@@ -143,6 +147,21 @@ byId('json').onchange=async e=>{
     const select=byId('characters');
     select.replaceChildren(...sheets.map((c,i)=>new Option(c.name,String(i))));
     select.hidden=sheets.length===1;
+    unsaved=false;
+    previewChanged=c=>{
+      const i=select.selectedIndex;
+      Object.assign(sheets[i],c);
+      select.options[i].textContent=c.name;
+      unsaved=true;
+    };
+    byId('download').hidden=false;
+    byId('download').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(archive)],{type:'application/json'}));
+      a.download='copia-'+file.name;
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      unsaved=false;
+    };
     select.onchange=()=>dndView.select(sheets[select.selectedIndex],archive.blobs??{});
     select.onchange();
     byId('exitPreview').hidden=false;
@@ -152,6 +171,9 @@ byId('json').onchange=async e=>{
   }catch{byId('error').textContent='Il file non contiene una scheda D&D valida.'}
 };
 byId('exitPreview').onclick=()=>{
+  if(!discard())return;
+  unsaved=false;previewChanged=null;
+  byId('download').hidden=true;byId('download').onclick=null;
   document.querySelector('main').classList.remove('preview');
   byId('characters').onchange=null;
   byId('characters').replaceChildren();
@@ -166,7 +188,7 @@ const games=[
   {name:'Neris',role:'Bardo · Livello 2',stats:[['Evas.',10],['Mag.',7],['Grave',14]],
    resources:[['PF segnati',2,5],['Stress',1,6],['Hope',3,6],['Armatura usata',0,3]]}
 ];
-let game,values,online,page,base,store,history=[],phoneOpen=false,sheetPage=1,zoom=false;
+let local,game,values,online,page,base,store,history=[],phoneOpen=false,sheetPage=1,zoom=false;
 function fail(message){
   byId('reason').textContent=message;
   byId('failure').showModal();
@@ -190,8 +212,38 @@ function save(state,label){
     fail('Ultima azione non salvata. Verifica lo spazio disponibile e chiudi le altre finestre del simulatore. La copia precedente è conservata.');
     return false;
   }
-  ({values,page,base}=store.read().current);
+  ({values,page,base,local}=store.read().current);
   return true;
+}
+function limit(i){return PiccoSync.limits({local},game.resources)[i]}
+function editField(k,kind,v,label){
+  const before=store.read().current;
+  const state=structuredClone(before);
+  state.local??={fields:{},comments:{}};
+  const maxima=['HPMax',null,'SlotsTotal 19','SlotsTotal 20'];
+  const counters=['HPCurrent','HPTemp','SlotsRemaining 19','SlotsRemaining 20'];
+  const i=counters.indexOf(k),m=maxima.indexOf(k);
+  if(kind!=='comment'&&(i>=0||m>=0)){
+    if(!/^\d+$/.test(v.trim())||!Number.isSafeInteger(+v))return 'Inserisci un intero positivo o zero.';
+    v=+v;
+    if(i>=0){
+      if(v>(limit(i)??Infinity))return 'Massimo '+limit(i);
+      state.values[0][i]=i<2?v:limit(i)-v;
+      if(online)state.base[i]=state.values[1][i]=state.values[0][i];
+    }else{
+      for(const row of [state.base,...state.values]){
+        if(m>=2)row[m]+=v-limit(m);
+        if(row[m]<0||row[m]>v)return 'Il massimo è inferiore ai PF o agli slot già usati in una copia.';
+      }
+      state.local.fields[k]=v;
+    }
+  }else if(kind!=='comment'&&['CharacterName','CharacterName 2'].includes(k)){
+    state.local.fields.CharacterName=state.local.fields['CharacterName 2']=v;
+  }else state.local[kind==='comment'?'comments':'fields'][k]=v;
+  if(!save(state,'Picco · '+label))return 'Salvataggio non riuscito';
+  history.push({before});
+  log('Picco',label+' aggiornato');
+  render();
 }
 function log(who,text){
   const list=byId('events'),item=document.createElement('li'),title=document.createElement('b');
@@ -203,7 +255,7 @@ function log(who,text){
 function reset(saved){
   online=false;history=[];
   phoneOpen=false;sheetPage=1;zoom=false;
-  ({values,page,base}=saved);
+  ({values,page,base,local}=saved);
   byId('readonly').checked=false;
   byId('events').replaceChildren();
   log('Sessione',game.name+' · '+game.role);
@@ -226,7 +278,7 @@ function drawSheet(){
     html+=`<span style="${box(x,y,w,h)};font-size:${h/8}cqw">${value}</span>`;
   }
   function field(i,x,y,w,h){
-    const value=i<2?v[i]:game.resources[i][2]-v[i];
+    const value=i<2?v[i]:limit(i)-v[i];
     const label=i<2?game.resources[i][0]:game.resources[i][0]+' consumati';
     html+=`<input aria-label="${label}" inputmode="numeric" data-index="${i}" value="${value}" style="${box(x,y,w,h)}">`;
   }
@@ -244,9 +296,9 @@ function drawSheet(){
   }else if(sheetPage===1){
     text(game.name,48,61,173,21);text('Mago 3 / Ladro 2',270,48,106,16);
     text(15,234,141,27,26);text('+3',286,141,36,30);text('9 m',344,141,36,30);
-    text(36,291,197,89,11);field(0,231,213,149,30);field(1,231,264,149,30);
+    text(limit(0),291,197,89,11);field(0,231,213,149,30);field(1,231,264,149,30);
   }else if(sheetPage===3){
-    text(4,52,314,39,21);text(3,52,542,39,21);
+    text(limit(2),52,314,39,21);text(limit(3),52,542,39,21);
     field(2,103,314,93,21);field(3,103,542,93,21);
   }
   byId('paper').style.width=zoom?'220%':'100%';
@@ -261,8 +313,8 @@ byId('pages').onclick=e=>{
 };
 byId('mobile').onchange=e=>{
   const i=Number(e.target.dataset.index),n=Number(e.target.value);
-  const target=i<2?n:game.resources[i][2]-n;
-  if(!e.target.value.trim()||!Number.isSafeInteger(n)||n<0||target<0||target>(game.resources[i][2]??Infinity)){
+  const target=i<2?n:limit(i)-n;
+  if(!e.target.value.trim()||!Number.isSafeInteger(n)||n<0||target<0||target>(limit(i)??Infinity)){
     drawSheet();return;
   }
   if(target!==values[1][i])change(1,i,target-values[1][i]);
@@ -275,8 +327,8 @@ function render(message=''){
   const dnd=game===games[0];
   byId('reader').classList.toggle('dnd',dnd);
   byId('importArea').hidden=!dnd;
-  caption.textContent=dnd?'Tocca ☰ per l’indice. Scorri o usa ↑ e ↓ per sfogliare.':originalCaption;
-  if(dnd)dndView.render({values:values[0],readOnly:byId('readonly').checked,status});
+  caption.textContent=dnd?'Tocca un campo per scrivere. Sfoglia con ← e → o scorri di lato.':originalCaption;
+  if(dnd)dndView.render({values:values[0],local,edit:editField,previewChanged:c=>previewChanged(c),readOnly:byId('readonly').checked,status});
   else byId('reader').innerHTML=`<div class="inner">
     <div class="row"><small>${byId('readonly').checked?'Lettura':'Modifica'}</small><small>${status}</small></div>
     <div><h2>${game.name}</h2><small>${game.role}</small></div>
@@ -288,14 +340,15 @@ function render(message=''){
   byId('phone').hidden=!phoneOpen;
   document.querySelector('.grid').classList.toggle('open',phoneOpen);
   if(phoneOpen)drawSheet();
-  if(parent)parent.querySelector('[aria-label="'+focus.ariaLabel+'"]')?.focus({preventScroll:true});
+  if(parent&&focus.ariaLabel)parent.querySelector('[aria-label="'+CSS.escape(focus.ariaLabel)+'"]')?.focus({preventScroll:true});
   byId('link').textContent=phoneOpen?'Chiudi app sul telefono':'Apri app sul telefono';
   byId('link').setAttribute('aria-expanded',String(phoneOpen));
   byId('mode').textContent=phoneOpen?'Scheda classica':'Picco autonomo';
   byId('info').textContent=phoneOpen?'Chiudi l’app e continua a giocare sul Picco. Le modifiche si sincronizzano alla riapertura con Wi-Fi attivo.':'L’app sul telefono è chiusa. Modifica le risorse sul Picco e riapri l’app quando vuoi sincronizzare.';
+  if(dnd)byId('info').textContent='PF e slot si sincronizzano con il telefono simulato. Gli altri campi restano sul Picco simulato.';
   byId('notice').className=online?'':'warn';
   const count=base.filter((v,i)=>values.some(row=>row[i]!==v)).length;
-  byId('notice').textContent=message||(online?'Schede allineate':count?count+(count===1?' risorsa':' risorse')+' da sincronizzare':'Nessuna modifica in attesa');
+  byId('notice').textContent=message||(online?'Contatori allineati':count?count+(count===1?' risorsa':' risorse')+' da sincronizzare':'Nessuna modifica in attesa');
   byId('backup').disabled=!store.read().past.length;
   byId('undo').disabled=!history.length;
 }
@@ -306,9 +359,9 @@ function step(n){
 }
 function change(device,i,delta,undo=false){
   if(device===0&&byId('readonly').checked)return;
-  const [name,,max]=game.resources[i],next=values[device][i]+delta;
+  const [name]=game.resources[i],max=limit(i),next=values[device][i]+delta;
   if(!Number.isSafeInteger(next)||next<0||next>(max??Infinity))return;
-  const state=structuredClone({base,values,page});
+  const state=structuredClone({base,values,page,local});
   state.values[device][i]=next;
   if(online)state.base[i]=state.values[1-device][i]=next;
   const who=device?'Telefono':'Picco';
@@ -325,7 +378,7 @@ function connect(choices={}){
   online=false;
   history=[];
   if(!phoneOpen||!byId('wifi').checked){render();return}
-  const {next,conflicts}=PiccoSync.reconcile({base,values,page},game.resources,choices);
+  const {next,conflicts}=PiccoSync.reconcile({base,values,page,local},game.resources,choices);
   if(conflicts.length){
     render('In attesa di conferma');
     byId('choices').innerHTML=conflicts.map(({i,base,options})=>
@@ -356,7 +409,9 @@ byId('resolve').onclose=()=>{
 };
 byId('undo').onclick=()=>{
   const op=history.at(-1);
-  if(op)change(op.device,op.i,-op.delta,true);
+  if(op?.before){
+    if(save(op.before,'Annulla modifica')){history.pop();render()}
+  }else if(op)change(op.device,op.i,-op.delta,true);
 };
 byId('backup').onclick=()=>{
   const list=byId('past');
@@ -385,7 +440,7 @@ byId('reset').onclick=()=>{
 byId('mobile').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 for(const [device,id] of ['reader','mobile'].entries()){
   byId(id).onclick=e=>{
-    const button=e.target.closest('button');
+    const button=e.target.closest('button,[data-field]');
     if(!button||button.disabled)return;
     const data=button.dataset;
     if(device===0&&swiped&&e.detail)return;
@@ -396,8 +451,11 @@ for(const [device,id] of ['reader','mobile'].entries()){
 }
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.target.matches('select,input'))return;
-  if(['ArrowUp','ArrowDown'].includes(e.key)){
-    e.preventDefault();step(e.key==='ArrowDown'?1:-1);
+  if(e.target.matches('[role="button"][data-field]')&&['Enter',' '].includes(e.key)){
+    e.preventDefault();e.target.click();return;
+  }
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();step(['ArrowRight','ArrowDown'].includes(e.key)?1:-1);
   }
 });
 let start,swiped;
