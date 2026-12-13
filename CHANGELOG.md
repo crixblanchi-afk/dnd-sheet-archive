@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0-rc.9 — 2026-12-13
+
+- Su **Android** puoi associare un **BOOX Picco** via Bluetooth LE dalle impostazioni del selettore e scegliere la scheda da sincronizzare.
+- Puoi modificare la scheda sul Picco anche con l’app chiusa. Per sincronizzare le modifiche riapri il selettore sul telefono e la scheda sul Picco.
+- Se modifichi lo stesso campo sui due dispositivi, puoi scegliere quale valore conservare. Sul telefono puoi annullare l’ultimo invio se i campi interessati non sono cambiati nel frattempo.
+
+Il supporto Picco è sperimentale e richiede il firmware CrossPoint privato compatibile. Le prove sul dispositivo sono ancora da completare. Per la prima prova usa una scheda di esempio. I dati sulla SD sono in chiaro.
+
 ## 1.6.0-rc.8 — 2026-12-12
 
 - Nelle viste verticali di **Daggerheart** le carte selezionate si leggono

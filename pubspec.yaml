@@ -4,7 +4,7 @@ description: >-
   sincronizzazione su Google Drive.
 publish_to: 'none'
 
-version: 1.6.0-rc.8+19
+version: 1.6.0-rc.9+20
 
 environment:
   sdk: ^3.11.5
