@@ -21,70 +21,75 @@
 .ink nav:before,.ink nav:after,.ink h3:after{content:'';height:3px;border-block:1px solid;flex:1}
 .ink .group{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2cqw;break-inside:avoid}
 .ink small,.ink .ability>small{font:700 3.45cqw/1.2 system-ui;letter-spacing:.015em;display:block}
-#reader .ink .field{flex-direction:column;gap:.45cqw;width:100%;min-height:8cqw;white-space:pre-wrap}
-.field b{font:600 5cqw/1.12 Georgia,serif;max-width:100%}
+#reader .ink .field{flex-direction:column;gap:1.15cqw;width:100%;min-height:8cqw;white-space:pre-wrap}
+.field b{padding-block:.5cqw;margin-block:-.5cqw;text-wrap:balance;font:600 5cqw/1.22 Georgia,serif;max-width:100%}
 .crest,.spellHead{display:flex;align-items:center;justify-content:center;gap:2cqw;break-inside:avoid}
 .crest svg{width:10cqw;height:10cqw;stroke-width:1.3}
-.crest b{font-size:9cqw;font-variant:small-caps}
+.crest b{font-size:9cqw;line-height:1.1;font-variant:small-caps}
 .subtitle{margin:1cqw 0 2cqw;border-block:1px solid}
 .subtitle b{font:500 4.5cqw system-ui}
 .combat{padding:0 2cqw}
 #reader .ink .combat button{height:23cqw;border:1.5px solid;border-radius:48%;box-shadow:inset 0 0 0 .7cqw #faf9f2,inset 0 0 0 1cqw #111}
 #reader .ink .combat .shield{border-radius:8% 8% 50% 50% / 10% 10% 40% 40%}
-.combat b,.heart b{font-size:8cqw}
+.combat b,.heart b{font-size:8cqw;line-height:1.1}
 .heart,.dice,.passive,.casting{margin-top:2cqw;padding:1.3cqw 0;border:1px solid;border-radius:2cqw}
-.heart{border:3px double;align-items:center}
+.ink .heart{border:3px double;align-items:center;padding:1.15cqw 1cqw;gap:0;grid-template-columns:1.25fr 1fr 1fr}
 .heart small:first-letter{font-size:1.05em}
 .heart .field:first-child small:before{content:'♥ '}
 .heart .field:first-child b{font-size:10cqw}
 .heart .field+.field,.dice .field+.field,.passive .field+.field{border-left:1px solid}
-.dice{align-items:center;margin-top:1.4cqw;padding:0}
+.ink .dice{align-items:center;gap:0;margin-top:1.4cqw;padding:0}
+.death>div{justify-content:center;gap:.45cqw}
 .death>div,.skillBox>div,.spell{display:flex;align-items:center}
 #reader .ink .mark{width:7.3cqw;height:7.3cqw;font:6cqw/1 system-ui;flex:none}
-.six{margin-top:2cqw}
-.ability{border:1.5px solid;border-radius:4cqw .8cqw;text-align:center;padding:1cqw 1.2cqw 0;box-shadow:inset 0 0 0 .6cqw #faf9f2,inset 0 0 0 .85cqw #111}
+.six{margin-top:1.65cqw}
+.ability{border:1.5px solid;border-radius:4cqw .8cqw;text-align:center;padding:1.45cqw 1.5cqw 0;box-shadow:inset 0 0 0 .6cqw #faf9f2,inset 0 0 0 .85cqw #111}
 .ability>div{display:flex;align-items:center;justify-content:center;gap:1cqw}
 #reader .ink .score{border:1px solid;border-radius:50%;height:9cqw;width:10cqw;flex:none}
-.mod b{font-size:8cqw}
-.save{white-space:nowrap;border-top:1px solid;margin:1cqw 0 .8cqw;font-size:3.7cqw}
+.mod b{font-size:8cqw;line-height:1.1}
+.ability .save{gap:1.55cqw;white-space:nowrap;border-top:1px solid;margin:.8cqw 0 1cqw;font-size:3.7cqw}
 .passive{border-inline:0;border-radius:0}
-.ink h3{display:flex;align-items:center;gap:1.5cqw;font:bold 5.2cqw Georgia,serif;margin:0 0 1.5cqw;break-after:avoid}
-.ink .skills{display:block;columns:2;column-gap:2cqw}
+.ink h3{display:flex;align-items:center;gap:2cqw;font:bold 5.2cqw/1.22 Georgia,serif;margin:0 0 2.4cqw;break-after:avoid}
+.ink .skills{display:block;columns:2;column-gap:2.6cqw}
 .skillBox,.note,.attack,.tier,.toc button{border:1px solid;border-radius:3cqw .6cqw;padding:1.7cqw;margin-bottom:2cqw;break-inside:avoid}
-.skillBox h3{justify-content:space-between;font-size:4.9cqw;border-bottom:1px solid;padding-bottom:1cqw}
+.skillBox{padding:1.9cqw 1.8cqw 1.25cqw}
+.skillBox h3{margin-bottom:.8cqw;justify-content:space-between;font-size:4.9cqw;border-bottom:1px solid;padding-bottom:1cqw}
 .skillBox h3:after{display:none}
-#reader .skillBox .field{flex-direction:row;justify-content:space-between;min-height:9.5cqw}
-.skillBox small{text-transform:none;text-align:left}
+#reader .ink .skillBox .field{flex-direction:row;justify-content:space-between;gap:1.2cqw;min-height:9.15cqw}
+#reader .ink .skillBox .mark{width:5.7cqw;margin-right:1.1cqw;font-size:5.4cqw}
+.skillBox small{text-transform:none;text-align:left;line-height:1.25;font-weight:600}
 .skillBox b{font-size:4.7cqw;flex:none;white-space:nowrap}
 .legend{text-align:center;font-size:4cqw;margin:1cqw 0 2cqw}
-.attack{display:grid;grid-template-columns:10cqw 1fr 26cqw;align-items:center;padding:2cqw;gap:2cqw}
+.attack{display:grid;grid-template-columns:10cqw 1fr 26cqw;align-items:center;padding:2.5cqw;gap:2.3cqw}
 .attack svg{width:9cqw;height:9cqw}
-.attack .field:last-child{grid-column:1/-1;border-top:1px solid;padding-top:1cqw}
-.note{cursor:pointer;break-inside:auto;box-decoration-break:clone;padding:2.4cqw}
-.note>div{font:5cqw/1.35 Georgia,serif;white-space:pre-wrap}
+#reader .ink .attack .field:last-child{grid-column:1/-1;border-top:1px solid;padding-top:1.8cqw;flex-direction:row;gap:3cqw;flex-wrap:wrap}
+.note{cursor:pointer;break-inside:auto;box-decoration-break:clone;padding:3cqw 3.4cqw;margin-bottom:2.6cqw}
+.note>div{font:5cqw/1.48 Georgia,serif;white-space:pre-wrap}
 .large{min-height:44cqw}
+.note[data-field="Allies"]{min-height:0}
 .personal{min-height:35cqw}
 .pack{min-height:77cqw}
 #reader .coins button{border:3px double;border-radius:50%;min-height:17cqw}
 .coins,.casting{margin-bottom:3cqw}
 #reader .ink :is(.tier,.toc button){border:1px solid;padding:1cqw;border-radius:3cqw .5cqw;gap:2cqw;margin:0;min-height:21cqw}
-#reader .ink .tier{justify-content:start;padding:2cqw;font-weight:bold}
+#reader .ink button.tier{justify-content:start;padding:2cqw;font-weight:bold;gap:2.6cqw}
+.tier div{display:grid;gap:.9cqw}
 .tier b{font:700 7cqw Georgia;border:3px double;border-radius:50%;width:13cqw;height:13cqw;display:grid;place-items:center}
 .tier span{font-size:4cqw}
 .spellHead{margin-bottom:2cqw;height:17cqw;border:3px double;border-radius:2cqw;text-align:center;justify-content:space-evenly}
 #reader .spellHead button[data-go]{gap:1cqw;font:bold 7cqw Georgia}
 #reader .spellHead .field{width:24%}
-.spell{border-bottom:1px solid;gap:.5cqw;break-inside:avoid;min-height:15cqw}
+.spell{border-bottom:1px solid;gap:1.65cqw;break-inside:avoid;min-height:16cqw}
 #reader .spell .field{align-items:start;text-align:left}
 .ink img{max-width:100%;max-height:46cqw;display:block;margin:2cqw auto;filter:grayscale(1)}
-#reader .ink .pairs .field,#reader .leaves>.field{padding:2cqw 0;border-bottom:1px solid;min-height:19cqw}
+#reader .ink .pairs .field{padding:2cqw .65cqw;border-bottom:1px solid;min-height:19cqw}
 #reader .ink .toc button{flex-direction:column;min-height:28cqw;font-weight:bold}
 .toc svg{width:10cqw;height:10cqw}
 #reader .ink .toc .current,.writer [data-ok]{color:white;background:#111}
 dialog.writer{position:fixed;inset:auto;margin:0;padding:0;max-height:none;max-width:none;container-type:inline-size;color:black;background:#faf9f2;border:1px solid;border-radius:0}
 .writer>div{height:100%;display:flex;flex-direction:column;gap:2cqw;padding:2cqw;font:5cqw system-ui}
 .writer strong{max-height:15cqw;overflow:auto}
-.writer textarea{min-height:0;flex:1;resize:none;font:6cqw/1.25 Georgia;background:white;color:black;padding:2cqw;border:1px solid}
+.writer textarea{min-height:0;flex:1;resize:none;font:6cqw/1.4 Georgia;background:white;color:black;padding:2cqw;border:1px solid}
 .writer output{font-size:4cqw}
 .writer .keys>div,.writer .commands{display:flex;gap:.8cqw;margin-top:1cqw}
 .writer button{min-width:0;min-height:12cqw;flex:1;padding:0;border:1px solid;border-radius:1cqw;font:500 5.2cqw system-ui}
@@ -92,15 +97,23 @@ dialog.writer{position:fixed;inset:auto;margin:0;padding:0;max-height:none;max-w
 
 #reader .save .field{width:auto;min-height:7cqw}
 .ink .folio{break-inside:auto;gap:1cqw 3cqw}
-.spell .field b{font-size:4.6cqw}
+.spell .field b{font-size:4.6cqw;line-height:1.3}
 #reader .ink .passive{margin-top:1.6cqw;padding:1cqw 0}
 #reader .ink .pairs{border:3px double;border-radius:4cqw .8cqw;padding:1cqw;margin:3cqw 0}
 #reader .ink .pairs .field:nth-last-child(-n+2){border-bottom:0}
-.ink .pairs .field:nth-child(even){border-left:1px solid}
+#reader .ink .pairs .field:nth-child(even){border-left:1px solid}
 .writer.numeric textarea{font:bold 12cqw/1.3 Georgia;text-align:center;padding:6cqw 1cqw}
 .writer.numeric .keys>div:not(:last-child) button{font-size:7cqw;min-height:16cqw}
-#reader .leaves>.field{min-height:12cqw;padding:1cqw 0}
+#reader .leaves>.field{min-height:13cqw;padding:1.4cqw 0 2cqw}
 #reader .ink .coins button{min-height:17cqw}
-#reader .ink .skillBox .field{min-height:9cqw}
 #reader .ink .field b{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 #reader .ink .folio .field b{-webkit-line-clamp:2}
+@container (max-width:310px){
+  .ink .six{row-gap:1.4cqw}
+  .ability{padding-top:1.25cqw}
+  .ability .save{margin-block:.65cqw}
+  #reader .ink .passive{margin-top:1cqw;padding-block:.65cqw}
+  .ink .heart{margin-top:1.4cqw}
+}
+/* Reserve ink outside the line box for tall serif glyphs. */
+.ink :is(.crest,.combat,.heart,.mod) b{padding-block:1.8cqw;margin-block:-1.8cqw}
