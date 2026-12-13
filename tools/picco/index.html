@@ -73,6 +73,7 @@ fieldset label{padding:5px}
 #versions button{width:100%;margin:4px 0;text-align:left}
 #backup{margin-top:8px}
 </style>
+<link rel="stylesheet" href="dnd.css">
 <main>
 <header><div><div class="eyebrow">Archivio schede &nbsp; / &nbsp; Simulatore con cronologia</div><h1>Picco al tavolo</h1></div>
 <select id="game" aria-label="Sistema di gioco"><option>D&amp;D 5e</option><option>Daggerheart</option></select></header>
@@ -97,6 +98,15 @@ fieldset label{padding:5px}
 <h2>Ultime azioni</h2><ol id="events"></ol>
 <button id="undo" disabled>Annulla ultima modifica</button>
 <button id="backup">Cronologia e ripristino</button>
+<section id="importArea" hidden>
+<h2>La tua scheda D&amp;D</h2>
+<p>Anteprima locale in sola lettura. Apri una scheda o un archivio JSON senza modificare i dati.</p>
+<button id="pick">Apri JSON</button>
+<input type="file" id="json" accept=".json,application/json" hidden>
+<select id="characters" aria-label="Personaggio" hidden></select>
+<button id="exitPreview" hidden>Torna all’esempio</button>
+<p id="error" role="alert"></p>
+</section>
 </aside>
 </div>
 </main>
@@ -110,12 +120,48 @@ fieldset label{padding:5px}
 <button onclick="this.parentElement.close()">Chiudi</button><div id="past"></div></dialog>
 <dialog id="failure"><h2>Salvataggio sospeso</h2><p id="reason"></p>
 <button onclick="location.reload()">Ricarica i dati salvati</button></dialog>
+<script src="dnd-schema.js"></script>
+<script src="dnd.js"></script>
 <script src="sync.js"></script>
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
+const dndView=createDndView(byId('reader'),dndSchema);
+const caption=document.querySelector('.device .caption'),originalCaption=caption.textContent;
+byId('pick').onclick=()=>byId('json').click();
+byId('json').onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  e.target.value='';
+  const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  try{
+    const archive=JSON.parse(await file.text());
+    if(game!==games[0])return;
+    const sheets=(archive.characters??[archive]).filter(c=>record(c)&&record(c.fields)&&
+      typeof c.name==='string'&&(!c.system||c.system==='dnd5e'));
+    if(!sheets.length)throw Error();
+    const select=byId('characters');
+    select.replaceChildren(...sheets.map((c,i)=>new Option(c.name,String(i))));
+    select.hidden=sheets.length===1;
+    select.onchange=()=>dndView.select(sheets[select.selectedIndex],archive.blobs??{});
+    select.onchange();
+    byId('exitPreview').hidden=false;
+    document.querySelector('main').classList.add('preview');
+    document.querySelector('.grid').classList.remove('open');
+    byId('error').textContent='';
+  }catch{byId('error').textContent='Il file non contiene una scheda D&D valida.'}
+};
+byId('exitPreview').onclick=()=>{
+  document.querySelector('main').classList.remove('preview');
+  byId('characters').onchange=null;
+  byId('characters').replaceChildren();
+  byId('characters').hidden=byId('exitPreview').hidden=true;
+  byId('error').textContent='';
+  dndView.select();
+  render();
+};
 const games=[
-  {name:'Aeldrin',role:'Mago · Livello 5',stats:[['CA',15],['Iniz.','+3'],['Vel.','9 m']],
+  {name:'Aeldrin',role:'Mago 3 · Ladro 2',stats:[['CA',15],['Iniz.','+3'],['Vel.','9 m']],
    resources:[['PF',28,36],['PF temporanei',0,null],['Slot di 1°',3,4],['Slot di 2°',2,3]]},
   {name:'Neris',role:'Bardo · Livello 2',stats:[['Evas.',10],['Mag.',7],['Grave',14]],
    resources:[['PF segnati',2,5],['Stress',1,6],['Hope',3,6],['Armatura usata',0,3]]}
@@ -196,7 +242,7 @@ function drawSheet(){
     marks(0,37,229.6,18.77,15.3,9.6);marks(1,62.9,251.6,16.5,13.4,9.6);
     marks(2,39.9,302.3,35.46,14.4,14.4);marks(3,135.7,78.7,13.1,10.8,12);
   }else if(sheetPage===1){
-    text(game.name,48,61,173,21);text('Mago 5',270,48,106,16);
+    text(game.name,48,61,173,21);text('Mago 3 / Ladro 2',270,48,106,16);
     text(15,234,141,27,26);text('+3',286,141,36,30);text('9 m',344,141,36,30);
     text(36,291,197,89,11);field(0,231,213,149,30);field(1,231,264,149,30);
   }else if(sheetPage===3){
@@ -226,7 +272,12 @@ function render(message=''){
   const max=game.resources[page][2];
   const focus=document.activeElement;
   const parent=focus.closest('.screen');
-  byId('reader').innerHTML=`<div class="inner">
+  const dnd=game===games[0];
+  byId('reader').classList.toggle('dnd',dnd);
+  byId('importArea').hidden=!dnd;
+  caption.textContent=dnd?'Tocca ☰ per l’indice. Scorri o usa ↑ e ↓ per sfogliare.':originalCaption;
+  if(dnd)dndView.render({values:values[0],readOnly:byId('readonly').checked,status});
+  else byId('reader').innerHTML=`<div class="inner">
     <div class="row"><small>${byId('readonly').checked?'Lettura':'Modifica'}</small><small>${status}</small></div>
     <div><h2>${game.name}</h2><small>${game.role}</small></div>
     <div class="resource">${counter(page)}
@@ -249,6 +300,7 @@ function render(message=''){
   byId('undo').disabled=!history.length;
 }
 function step(n){
+  if(game===games[0])return dndView.step(n);
   const next=(page+n+game.resources.length)%game.resources.length;
   if(save({base,values,page:next}))render();
 }
@@ -336,6 +388,8 @@ for(const [device,id] of ['reader','mobile'].entries()){
     const button=e.target.closest('button');
     if(!button||button.disabled)return;
     const data=button.dataset;
+    if(device===0&&swiped&&e.detail)return;
+    if(device===0&&game===games[0]&&dndView.action(data))return;
     if(data.step)step(Number(data.step));
     else change(device,Number(data.index),Number(data.delta));
   };
@@ -346,11 +400,11 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();step(e.key==='ArrowDown'?1:-1);
   }
 });
-let start;
-byId('reader').onpointerdown=e=>{start=e.clientX};
+let start,swiped;
+byId('reader').onpointerdown=e=>{start=e.clientX;swiped=false};
 byId('reader').onpointercancel=()=>{start=null};
 byId('reader').onpointerup=e=>{
-  if(start!=null&&Math.abs(start-e.clientX)>50)step(Math.sign(start-e.clientX));
+  if(start!=null&&Math.abs(start-e.clientX)>50){swiped=true;step(Math.sign(start-e.clientX))}
   start=null;
 };
 try{if(localStorage.getItem('picco-game')==='1')byId('game').selectedIndex=1}catch{}
