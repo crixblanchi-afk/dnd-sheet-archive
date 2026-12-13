@@ -90,6 +90,64 @@ ogni fotogramma costava due passaggi fuori schermo per pagina. Se cambiano la
 palette scura o le pagine di partenza, i PNG vanno rigenerati con quello
 script.
 
+## BOOX Picco su Wi-Fi (sperimentale)
+
+Il selettore schede delle app native include **Impostazioni → BOOX Picco**.
+Occorre la variante di CrossPoint con la patch Picco. Il firmware BOOX
+originale e CrossPoint standard non espongono questa interfaccia. La
+preparazione del firmware è separata dalla sincronizzazione e non è stata
+collaudata su un lettore fisico. Per le prove usa una scheda di esempio.
+
+1. Collega i dispositivi alla stessa rete Wi-Fi privata e fidata. Il
+   collegamento usa HTTP sulla porta 47835. Sia i valori sia la chiave
+   passano in chiaro. Evita reti pubbliche, inoltro porte e reti condivise
+   con persone che non dovrebbero avere accesso alla scheda.
+2. Scegli un personaggio e l’indirizzo IPv4 locale del telefono o computer.
+   La modalità iniziale è **Sola lettura**. Attiva **Consenti modifiche dal
+   Picco** se vuoi aggiornare le risorse dal lettore. L’app conserva la
+   chiave nel portachiavi locale e riapre il servizio sullo stesso indirizzo
+   all’avvio. Se il ripristino fallisce usa **Riprova**. Se cambia indirizzo,
+   disattiva e ripeti l’associazione.
+3. Premi **Copia configurazione**. Salva il testo senza modifiche in
+   `picco.txt` e trasferiscilo via Wi-Fi nella radice della scheda SD con
+   File Transfer di CrossPoint. Proteggi il file e cancella le copie
+   temporanee. **Disattiva e revoca accesso** interrompe il servizio e
+   rimuove l’associazione locale. Le copie sul lettore rimangono sulla SD.
+4. Sul Picco apri **File Transfer → D&D / Daggerheart → Sincronizza** con il
+   selettore schede aperto sul telefono. Durante la modifica della scheda
+   classica il telefono sospende lo scambio. In gioco puoi chiudere l’app e
+   continuare sul lettore. L’asterisco indica modifiche in attesa. Con la
+   sessione attiva e la rete disponibile il Picco riprova dopo sette secondi
+   di inattività. Se la connessione cade, riapri il selettore e tocca la
+   prima riga sul Picco per riconnetterti.
+
+La patch gestisce una scheda alla volta e scambia solo il nome, il sistema,
+l’identificativo, il blocco e i contatori. In D&D 5e sono disponibili i PF
+correnti (compila anche il massimo), i PF temporanei e gli slot rimasti per
+i livelli con un totale valido. In Daggerheart sono disponibili PF segnati,
+Stress, Hope e armatura usata. Le schede bloccate restano in sola lettura.
+
+Ogni invio conserva un identificativo fino alla conferma. Se cambiano risorse
+diverse, i valori vengono uniti. Se cambia la stessa risorsa il lettore chiede
+quale valore conservare. Tocca due volte la scelta per confermarla. Se manca
+una risorsa, ripristina sul telefono anche il relativo limite prima di
+riprovare. **Annulla ultimo invio dal Picco** ripristina i campi interessati
+solo se le rispettive revisioni sono ancora quelle dell’invio.
+
+Prima di cambiare personaggio verifica che il Picco non mostri l’asterisco.
+Archivia insieme `/.picco-a.json` e `/.picco-b.json` fuori dalla SD prima di
+associare una nuova scheda. Se la verifica di scrittura fallisce, esci e
+riapri la schermata per rileggere i file. Prima di recuperare una copia
+precedente conserva entrambi i file. Il recupero può perdere l’ultima modifica.
+
+### Prove locali
+
+Apri `tools/picco/index.html` in Chromium per simulare telefono e lettore
+con dati fittizi. La prova nel browser usa la memoria locale del profilo.
+La scelta di sommare le variazioni è disponibile solo nella simulazione.
+Per eseguire i test usa `node --test tools/picco/sync.test.js` e
+`flutter test test/picco_test.dart`.
+
 ## Sincronizzazione Google Drive
 
 Il sync usa un file JSON nello spazio privato `appDataFolder` e richiede

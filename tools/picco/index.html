@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Picco · Sincronizzazione protetta</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#1c3531;background:#f4f2e9;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 22px}
+header,.row,nav,.controls,.counter{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,.controls{flex-wrap:wrap}
+small,.eyebrow{font:bold 12px/1.5 system-ui;letter-spacing:1.6px;text-transform:uppercase}
+.eyebrow{color:#946138}
+h1,h2,p{margin:0}
+h1{font:normal clamp(30px,5vw,46px) Georgia;margin-top:3px}
+button,select{cursor:pointer;color:inherit;background:transparent;border:1px solid #87938d;border-radius:8px;font:600 15px system-ui;padding:10px 14px;min-height:44px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid #b47133}
+#link{background:#15584c;color:white;border:0}
+#link[aria-pressed=false]{background:#923f25}
+.controls{margin:20px auto 26px;border-block:1px solid #bfc6bf;padding:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr .95fr;gap:32px}
+.device{max-width:316px;width:100%;margin:auto;text-align:center;align-self:start}
+.device>small{display:block;margin-bottom:12px}
+.case{background:#dadbd5;border-radius:19px;padding:13px 12px 26px;box-shadow:0 12px 18px #162c2620,inset 0 0 0 2px #bfc1b6;position:relative}
+.screen{background:#f3f3ed;color:black;aspect-ratio:3/5;container-type:inline-size;border:1px solid;touch-action:pan-y}
+.inner{height:100%;padding:5cqw;display:flex;flex-direction:column;justify-content:space-between}
+.screen small{font-size:4cqw;letter-spacing:.07em}
+.screen h2{font: bold 10cqw Georgia}
+.screen button{border:2px solid;border-radius:5px;font-size:6cqw;padding:0;width:17cqw;height:17cqw;min-height:0}
+.screen .counter button{font-size:10cqw}
+.stat{font-size:15cqw;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{font-size:7cqw}
+.resource{border-block:2px solid;padding:5cqw 0}
+.track{display:flex;gap:3px;margin-top:4cqw}
+.track i{border:1px solid;flex:1;height:4cqw}
+.track i.on{background:currentColor}
+.stats{display:flex;justify-content:space-around;font-size:7cqw;font-weight:bold}
+.stats small{display:block}
+nav{font-size:5cqw;font-weight:bold}
+
+.grid{grid-template-columns: minmax(280px,360px) minmax(260px,400px);justify-content:center}
+.grid.open{grid-template-columns:minmax(265px,316px) minmax(300px,1fr) 230px;gap:20px}
+#phone{min-width:0;text-align:center;padding-top:1px}
+#mobile{border:6px solid #183e36;border-radius:12px;background:white;overflow:auto;margin-top:12px}
+#paper{position:relative;container-type:inline-size}
+#paper img{display:block;width:100%}
+#paper span,#paper input,#paper button{position:absolute;display:grid;place-items:center;min-height:0;padding:0;border:0;color:#131313;font:bold 3cqw Georgia;text-align:center}
+#paper input,#paper button{background:#d2ede6b3;border-radius:2px;cursor:pointer}
+#paper .checked{background:#184738;color:white;font-size:1.6cqw}
+#paper input:focus{outline:2px solid teal}
+#pages{margin-top:8px;display:flex;justify-content:center;gap:8px}
+#pages button[aria-pressed=true]{background:#183e36;color:white}
+.side{padding-top:32px}
+.side h2{font:26px Georgia;margin-bottom:10px}
+.side p,.caption{font-size:14px;color:#4e625b}
+.caption{margin:19px auto 0}
+#events{padding:0;list-style:none;font-size:14px}
+li{padding:10px 0;border-top:1px solid #c5ccc4;overflow-wrap:anywhere}
+li b{display:block;color:#80542d;font-size:12px}
+#notice{background:#e1e8dc;padding:14px;margin:18px 0;border-radius:9px;font-weight:600}
+#notice.warn{background:#f6dfc7;color:#733319}
+label{display:flex;gap:8px;align-items:center}
+input{width:20px;height:20px;accent-color:#15584c}
+@media(max-width:900px){.grid,.grid.open{grid-template-columns:1fr 1fr}.side{grid-column:1/-1;padding:0}}
+@media(max-width:640px){.grid,.grid.open{grid-template-columns:1fr}main{padding:16px}.controls{gap:14px}.device{max-width:310px}}
+dialog{border:1px solid #87938d;border-radius:16px;padding:24px;color:inherit;background:#fffdf6;width:min(94vw,520px)}
+dialog::backdrop{background:#10242299}
+dialog p,fieldset{margin:12px 0}
+fieldset{border:1px solid #87938d}
+fieldset label{padding:5px}
+#versions button{width:100%;margin:4px 0;text-align:left}
+#backup{margin-top:8px}
+</style>
+<main>
+<header><div><div class="eyebrow">Archivio schede &nbsp; / &nbsp; Simulatore con cronologia</div><h1>Picco al tavolo</h1></div>
+<select id="game" aria-label="Sistema di gioco"><option>D&amp;D 5e</option><option>Daggerheart</option></select></header>
+<section class="controls">
+<button id="link" aria-expanded="false">Apri app sul telefono</button>
+<label><input id="wifi" type="checkbox" checked>Wi-Fi</label>
+<label><input id="readonly" type="checkbox">Picco in sola lettura</label>
+<button id="reset">Ricomincia</button>
+</section>
+<div class="grid">
+<section class="device"><small>BOOX Picco · 480 × 800</small>
+<div class="case"><div class="screen" id="reader"></div></div>
+<p class="caption">Tocca − o + per modificare. Scorri di lato o usa ↑ e ↓ per cambiare risorsa.</p></section>
+<section id="phone" hidden><small>Telefono · Scheda classica</small>
+<div id="mobile"><div id="paper"></div></div>
+<div id="pages"></div>
+<p class="caption">Modifica i campi evidenziati. Tocca + per ingrandire la pagina.</p>
+</section>
+<aside class="side"><h2 id="mode">Picco autonomo</h2>
+<p id="info"></p>
+<div id="notice" role="status"></div>
+<h2>Ultime azioni</h2><ol id="events"></ol>
+<button id="undo" disabled>Annulla ultima modifica</button>
+<button id="backup">Cronologia e ripristino</button>
+</aside>
+</div>
+</main>
+<dialog id="resolve"><form id="decide">
+<h2>Due modifiche alla stessa risorsa</h2>
+<p>Entrambe le copie sono conservate. Combina soltanto se si tratta di due azioni distinte.</p>
+<div id="choices"></div>
+<div class="row"><button type="button" id="later">Più tardi</button><button>Conferma e sincronizza</button></div>
+</form></dialog>
+<dialog id="versions"><h2>Ripristina una copia</h2><p>Ultimi 30 salvataggi locali. Ogni voce ripristina entrambe le schede prima dell’azione indicata.</p>
+<button onclick="this.parentElement.close()">Chiudi</button><div id="past"></div></dialog>
+<dialog id="failure"><h2>Salvataggio sospeso</h2><p id="reason"></p>
+<button onclick="location.reload()">Ricarica i dati salvati</button></dialog>
+<script src="sync.js"></script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const games=[
+  {name:'Aeldrin',role:'Mago · Livello 5',stats:[['CA',15],['Iniz.','+3'],['Vel.','9 m']],
+   resources:[['PF',28,36],['PF temporanei',0,null],['Slot di 1°',3,4],['Slot di 2°',2,3]]},
+  {name:'Neris',role:'Bardo · Livello 2',stats:[['Evas.',10],['Mag.',7],['Grave',14]],
+   resources:[['PF segnati',2,5],['Stress',1,6],['Hope',3,6],['Armatura usata',0,3]]}
+];
+let game,values,online,page,base,store,history=[],phoneOpen=false,sheetPage=1,zoom=false;
+function fail(message){
+  byId('reason').textContent=message;
+  byId('failure').showModal();
+}
+byId('failure').oncancel=e=>e.preventDefault();
+function load(){
+  game=games[byId('game').selectedIndex];
+  try{
+    store=PiccoSync.open(localStorage,game.name,game.resources);
+    store.commit(store.read().current);
+    localStorage.setItem('picco-game',String(games.indexOf(game)));
+  }catch{
+    fail('Impossibile leggere o verificare le copie. I dati precedenti non sono stati sovrascritti.');
+    return;
+  }
+  reset(store.read().current);
+}
+function save(state,label){
+  try{store.commit(state,label)}
+  catch{
+    fail('Ultima azione non salvata. Verifica lo spazio disponibile e chiudi le altre finestre del simulatore. La copia precedente è conservata.');
+    return false;
+  }
+  ({values,page,base}=store.read().current);
+  return true;
+}
+function log(who,text){
+  const list=byId('events'),item=document.createElement('li'),title=document.createElement('b');
+  title.textContent=who;
+  item.append(title,text);
+  list.prepend(item);
+  if(list.children.length>5)list.lastChild.remove();
+}
+function reset(saved){
+  online=false;history=[];
+  phoneOpen=false;sheetPage=1;zoom=false;
+  ({values,page,base}=saved);
+  byId('readonly').checked=false;
+  byId('events').replaceChildren();
+  log('Sessione',game.name+' · '+game.role);
+  render();
+}
+function counter(i){
+  const [label,,max]=game.resources[i],n=values[0][i];
+  const button=delta=>`<button data-index="${i}" data-delta="${delta}" aria-label="${delta>0?'Aumenta':'Riduci'} ${label}" ${(delta<0?n===0:n===max)?'disabled':''}>${delta>0?'+':'−'}</button>`;
+  const editable=!byId('readonly').checked;
+  return `<div><small>${label}</small><div class="counter" style="justify-content:${editable?'space-between':'center'}">
+    ${editable?button(-1):''}<div class="stat">${n}${max?'<span> / '+max+'</span>':''}</div>${editable?button(1):''}</div></div>`;
+}
+// Coordinate in punti PDF, come nei fields.json del progetto.
+function drawSheet(){
+  const dh=game===games[1],v=values[1];
+  const asset=dh?'daggerheart/sheets/bard-p1':'sheet/page-'+sheetPage;
+  let html=`<img alt="Scheda di ${game.name}" src="../../assets/${asset}.png">`;
+  const box=(x,y,w,h)=>`left:${100*x/612}%;top:${100*y/792}%;width:${100*w/612}%;height:${100*h/792}%`;
+  function text(value,x,y,w,h){
+    html+=`<span style="${box(x,y,w,h)};font-size:${h/8}cqw">${value}</span>`;
+  }
+  function field(i,x,y,w,h){
+    const value=i<2?v[i]:game.resources[i][2]-v[i];
+    const label=i<2?game.resources[i][0]:game.resources[i][0]+' consumati';
+    html+=`<input aria-label="${label}" inputmode="numeric" data-index="${i}" value="${value}" style="${box(x,y,w,h)}">`;
+  }
+  if(dh){
+    text(game.name,209,14,184,11.5);text(2,554,16,35,27);
+    text(10,21,86,36,28);text(3,86,86,37,28);
+    function marks(i,x,y,gap,w,h){
+      for(let j=0;j<game.resources[i][2];j++){
+        const checked=j<v[i];
+        html+=`<button data-index="${i}" data-delta="${(checked?j:j+1)-v[i]}" class="${checked?'checked':''}" aria-label="${game.resources[i][0]} ${j+1}" style="${box(x+j*gap,y,w,h)}">${checked?'×':''}</button>`;
+      }
+    }
+    marks(0,37,229.6,18.77,15.3,9.6);marks(1,62.9,251.6,16.5,13.4,9.6);
+    marks(2,39.9,302.3,35.46,14.4,14.4);marks(3,135.7,78.7,13.1,10.8,12);
+  }else if(sheetPage===1){
+    text(game.name,48,61,173,21);text('Mago 5',270,48,106,16);
+    text(15,234,141,27,26);text('+3',286,141,36,30);text('9 m',344,141,36,30);
+    text(36,291,197,89,11);field(0,231,213,149,30);field(1,231,264,149,30);
+  }else if(sheetPage===3){
+    text(4,52,314,39,21);text(3,52,542,39,21);
+    field(2,103,314,93,21);field(3,103,542,93,21);
+  }
+  byId('paper').style.width=zoom?'220%':'100%';
+  byId('paper').innerHTML=html;
+  byId('pages').innerHTML=(dh?'':[1,2,3].map(n=>`<button data-page="${n}" aria-pressed="${sheetPage===n}">${n}</button>`).join(''))+`<button aria-label="Zoom">${zoom?'−':'+'}</button>`;
+}
+byId('pages').onclick=e=>{
+  if(!e.target.matches('button'))return;
+  if(e.target.dataset.page)sheetPage=Number(e.target.dataset.page);
+  else zoom=!zoom;
+  drawSheet();
+};
+byId('mobile').onchange=e=>{
+  const i=Number(e.target.dataset.index),n=Number(e.target.value);
+  const target=i<2?n:game.resources[i][2]-n;
+  if(!e.target.value.trim()||!Number.isSafeInteger(n)||n<0||target<0||target>(game.resources[i][2]??Infinity)){
+    drawSheet();return;
+  }
+  if(target!==values[1][i])change(1,i,target-values[1][i]);
+};
+function render(message=''){
+  const status=online?'● Online':'○ Locale';
+  const max=game.resources[page][2];
+  const focus=document.activeElement;
+  const parent=focus.closest('.screen');
+  byId('reader').innerHTML=`<div class="inner">
+    <div class="row"><small>${byId('readonly').checked?'Lettura':'Modifica'}</small><small>${status}</small></div>
+    <div><h2>${game.name}</h2><small>${game.role}</small></div>
+    <div class="resource">${counter(page)}
+    ${max?`<div class="track">${Array.from({length:max},(_,i)=>`<i class="${i<values[0][page]?'on':''}"></i>`).join('')}</div>`:''}</div>
+    <div class="stats">${game.stats.map(([k,v])=>`<div><small>${k}</small>${v}</div>`).join('')}</div>
+    <nav><button data-step="-1" aria-label="Precedente">‹</button>${page+1} / ${game.resources.length}<button data-step="1" aria-label="Successiva">›</button></nav>
+    </div>`;
+  byId('phone').hidden=!phoneOpen;
+  document.querySelector('.grid').classList.toggle('open',phoneOpen);
+  if(phoneOpen)drawSheet();
+  if(parent)parent.querySelector('[aria-label="'+focus.ariaLabel+'"]')?.focus({preventScroll:true});
+  byId('link').textContent=phoneOpen?'Chiudi app sul telefono':'Apri app sul telefono';
+  byId('link').setAttribute('aria-expanded',String(phoneOpen));
+  byId('mode').textContent=phoneOpen?'Scheda classica':'Picco autonomo';
+  byId('info').textContent=phoneOpen?'Chiudi l’app e continua a giocare sul Picco. Le modifiche si sincronizzano alla riapertura con Wi-Fi attivo.':'L’app sul telefono è chiusa. Modifica le risorse sul Picco e riapri l’app quando vuoi sincronizzare.';
+  byId('notice').className=online?'':'warn';
+  const count=base.filter((v,i)=>values.some(row=>row[i]!==v)).length;
+  byId('notice').textContent=message||(online?'Schede allineate':count?count+(count===1?' risorsa':' risorse')+' da sincronizzare':'Nessuna modifica in attesa');
+  byId('backup').disabled=!store.read().past.length;
+  byId('undo').disabled=!history.length;
+}
+function step(n){
+  const next=(page+n+game.resources.length)%game.resources.length;
+  if(save({base,values,page:next}))render();
+}
+function change(device,i,delta,undo=false){
+  if(device===0&&byId('readonly').checked)return;
+  const [name,,max]=game.resources[i],next=values[device][i]+delta;
+  if(!Number.isSafeInteger(next)||next<0||next>(max??Infinity))return;
+  const state=structuredClone({base,values,page});
+  state.values[device][i]=next;
+  if(online)state.base[i]=state.values[1-device][i]=next;
+  const who=device?'Telefono':'Picco';
+  const action=`${undo?'Annullato · ':''}${name} ${delta>0?'+':''}${delta} → ${next}`;
+  if(!save(state,who+' · '+action))return;
+  if(undo)history.pop();
+  else history.push({device,i,delta});
+  log(who,action);
+  render();
+}
+byId('link').onclick=()=>{phoneOpen=!phoneOpen;connect()};
+byId('wifi').onchange=()=>connect();
+function connect(choices={}){
+  online=false;
+  history=[];
+  if(!phoneOpen||!byId('wifi').checked){render();return}
+  const {next,conflicts}=PiccoSync.reconcile({base,values,page},game.resources,choices);
+  if(conflicts.length){
+    render('In attesa di conferma');
+    byId('choices').innerHTML=conflicts.map(({i,base,options})=>
+      `<fieldset><legend>${game.resources[i][0]} · prima ${base}</legend>`+
+      Object.entries(options).map(([key,n])=>
+        `<label><input required type="radio" name="${i}" value="${key}">${{picco:'Picco',telefono:'Telefono',combina:'Combina'}[key]} · ${n}</label>`).join('')+
+      '</fieldset>').join('');
+    byId('resolve').showModal();
+    return;
+  }
+  const dirty=base.some((v,i)=>values.some(row=>row[i]!==v));
+  if(dirty&&!save(next,'Sincronizzazione'))return;
+  online=true;
+  log('Rete','Schede allineate');
+  render();
+}
+byId('decide').onsubmit=e=>{
+  e.preventDefault();
+  byId('resolve').close();
+  connect(Object.fromEntries(new FormData(e.target)));
+};
+byId('later').onclick=()=>byId('resolve').close();
+byId('resolve').onclose=()=>{
+  if(!online){
+    byId('wifi').checked=false;
+    render('Sincronizzazione sospesa. Riattiva il Wi-Fi per riprovare.');
+  }
+};
+byId('undo').onclick=()=>{
+  const op=history.at(-1);
+  if(op)change(op.device,op.i,-op.delta,true);
+};
+byId('backup').onclick=()=>{
+  const list=byId('past');
+  list.replaceChildren();
+  for(const entry of store.read().past){
+    const button=document.createElement('button');
+    const details=entry.state.values.map((row,i)=>
+      (i?'Telefono':'Picco')+' · '+row.map((n,j)=>game.resources[j][0]+' '+n).join(', ')).join('\n');
+    button.textContent=entry.label+' · PF '+entry.state.values.map(r=>r[0]).join(' / ');
+    button.onclick=()=>{
+      if(!confirm('Ripristinare entrambe le copie?\n'+details))return;
+      byId('versions').close();
+      if(save(entry.state,'Ripristino'))reset(entry.state);
+    };
+    list.append(button);
+  }
+  byId('versions').showModal();
+};
+byId('readonly').onchange=()=>{history=[];render()};
+byId('game').onchange=load;
+byId('reset').onclick=()=>{
+  if(!confirm('Ripartire dai valori iniziali? Le due copie correnti resteranno nella cronologia.'))return;
+  const state=PiccoSync.initial(game.resources);
+  if(save(state,'Nuova sessione'))reset(state);
+};
+byId('mobile').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+for(const [device,id] of ['reader','mobile'].entries()){
+  byId(id).onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled)return;
+    const data=button.dataset;
+    if(data.step)step(Number(data.step));
+    else change(device,Number(data.index),Number(data.delta));
+  };
+}
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||e.target.matches('select,input'))return;
+  if(['ArrowUp','ArrowDown'].includes(e.key)){
+    e.preventDefault();step(e.key==='ArrowDown'?1:-1);
+  }
+});
+let start;
+byId('reader').onpointerdown=e=>{start=e.clientX};
+byId('reader').onpointercancel=()=>{start=null};
+byId('reader').onpointerup=e=>{
+  if(start!=null&&Math.abs(start-e.clientX)>50)step(Math.sign(start-e.clientX));
+  start=null;
+};
+try{if(localStorage.getItem('picco-game')==='1')byId('game').selectedIndex=1}catch{}
+if(navigator.locks){
+  navigator.locks.request('dnd-picco-demo',{ifAvailable:true},lock=>{
+    if(!lock){fail('Simulatore già aperto. Chiudi l’altra finestra prima di ricaricare.');return}
+    load();
+    return new Promise(()=>{});
+  });
+}else fail('Apri il simulatore in Chromium con il supporto per Web Locks.');
+</script>
+</html>
