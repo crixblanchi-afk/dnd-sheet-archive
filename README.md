@@ -148,6 +148,14 @@ La scelta di sommare le variazioni è disponibile solo nella simulazione.
 Per eseguire i test usa `node --test tools/picco/sync.test.js` e
 `flutter test test/picco_test.dart`.
 
+Per la prova tra l’attività C++ e il server Flutter, prepara la patch
+privata nella cartella accanto al progetto. Con Flutter e un compilatore C++20
+nel PATH esegui `./tools/picco/bridge.sh`. Lo script accetta anche tre
+percorsi opzionali, in ordine, per il repository della patch, la cartella
+CrossPoint con la patch applicata e i sorgenti di ArduinoJson 7.4.2.
+Usa un database in memoria, un server HTTP locale e una SD simulata. Verifica
+il recupero dopo la perdita di una conferma e la risoluzione di un conflitto.
+
 ## Sincronizzazione Google Drive
 
 Il sync usa un file JSON nello spazio privato `appDataFolder` e richiede
