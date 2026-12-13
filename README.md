@@ -148,7 +148,10 @@ La scelta di sommare le variazioni è disponibile solo nella simulazione.
 
 Nel simulatore D&D, sfoglia le pagine in orizzontale con un gesto o con
 ← e →. **☰** apre l’indice. Tocca un campo per scrivere con la tastiera
-a schermo e un cerchio per cambiare la spunta. Le modifiche all’esempio
+a schermo e un cerchio per cambiare la spunta. Tieni premuta una vocale
+per mostrare gli accenti. Rilascia sul tasto per la variante principale
+oppure sulla lettera desiderata. Tocca due volte ⇧ per bloccare le maiuscole.
+Le modifiche all’esempio
 restano nella cronologia locale. Solo PF, PF temporanei e slot dei primi
 due livelli si sincronizzano con la scheda classica simulata.
 

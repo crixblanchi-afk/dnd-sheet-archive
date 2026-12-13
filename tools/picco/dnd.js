@@ -242,22 +242,116 @@ function createDndView(root, schema) {
     document.body.append(dialog);
     const input=dialog.querySelector('textarea'),keys=dialog.querySelector('.keys');
     input.value=String(value);
+    root.scrollIntoView({block:'nearest',inline:'nearest'});
     function fit(){
       const r=root.getBoundingClientRect();
-      Object.assign(dialog.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+      const width=Math.min(r.width,innerWidth,innerHeight*.65),height=Math.min(r.height,innerHeight);
+      const left=Math.max(0,Math.min(r.left+(r.width-width)/2,innerWidth-width));
+      const top=Math.max(0,Math.min(r.top,innerHeight-height));
+      Object.assign(dialog.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
     }
     fit();
     const observer=new ResizeObserver(fit);
     observer.observe(root);
-    dialog.onclose=()=>{observer.disconnect();dialog.remove();editor=null};
-    let mode=kind==='number'?'123':'abc',upper=false;
+    window.addEventListener('resize',fit);
+    const accents={a:'àáâäãå',e:'èéêë',i:'ìíîï',o:'òóôöõ',u:'ùúûü',c:'ç',n:'ñ'};
+    let mode=kind==='number'?'123':'abc',upper=false,caps=false,shiftTime=0;
+    let press=null;
     function keyboard(){
       dialog.classList.toggle('numeric',mode==='123');
-      const lines=mode==='123'?['789+','456−','123/','0.,⌫']:mode==='abc'?['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫','àèéìòù,.’']:['1234567890','!?#%&*()⌫','+-=/:;«»"','@_[]{}<>'];
-      const key=c=>`<button data-key="${escape(c)}">${escape(c)}</button>`;
-      keys.innerHTML=lines.map(line=>'<div>'+Array.from(upper?line.toUpperCase():line,key).join('')+'</div>').join('')+
-        '<div>'+[mode==='abc'?'123':'abc',mode==='sym'?'123':'#+=','Spazio','↵'].map(key).join('')+'</div>';
+      keys.dataset.mode=mode;
+      const lines={
+        abc:['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫'],
+        '123':['789+','456−','123/','0.,⌫'],
+        sym:['1234567890','@#€%&-+()','*":;!?/’⌫'],
+        more:['~`|•√π÷×{}','£$¥^°=_[]','\\<>«»\'…⌫']
+      };
+      const bottom={
+        abc:['?123',',','Spazio','.','↵'],
+        '123':['abc','#+=','Spazio','↵'],
+        sym:['abc','#+=','Spazio',',','.','↵'],
+        more:['abc','?123','Spazio',',','.','↵']
+      };
+      const key=c=>{
+        const alt=mode==='abc'&&accents[c.toLowerCase()];
+        const hint=alt?(upper?alt.toUpperCase():alt):'';
+        const fn=['⇧','⌫','↵','?123','abc','#+='].includes(c);
+        const label={'⇧':'Maiuscole','⌫':'Cancella','↵':'A capo','?123':'Numeri e simboli','#+=':'Altri simboli','abc':'Lettere'}[c];
+        const attr=c==='⇧'?' aria-pressed="'+upper+'"':'';
+        return `<button data-key="${escape(c)}" class="${fn?'functionKey':''}"${attr}${label?' aria-label="'+label+'"':''}${hint?' data-alt="'+hint+'" data-hint="'+hint[0]+'"':''}>${caps&&c==='⇧'?'⇪':escape(c)}</button>`;
+      };
+      keys.innerHTML=lines[mode].map(line=>'<div>'+Array.from(upper?line.toUpperCase():line,key).join('')+'</div>').join('')+
+        '<div>'+bottom[mode].map(key).join('')+'</div>';
     }
+    function insert(c){
+      let a=input.selectionStart,z=input.selectionEnd;
+      if(c==='⌫'&&a===z&&a)a-=Array.from(input.value.slice(0,a)).pop().length;
+      input.setRangeText(({'⌫':'','Spazio':' ','↵':'\n','−':'-'})[c]??c,a,z,'end');
+      if(upper&&!caps){upper=false;keyboard()}
+      input.focus();input.scrollTop=input.scrollHeight;
+    }
+    function cancelPress(){
+      if(!press)return;
+      clearTimeout(press.timer);
+      press.popup?.remove();
+      press=null;
+    }
+    function showVariants(){
+      const {button,rect}=press;
+      const popup=document.createElement('div');
+      popup.className='variants';
+      for(const char of button.dataset.alt){
+        const item=document.createElement('span');
+        item.textContent=char;
+        popup.append(item);
+      }
+      keys.append(popup);
+      const bounds=keys.getBoundingClientRect();
+      const left=Math.max(0,Math.min(bounds.width-popup.offsetWidth,rect.left+rect.width/2-bounds.left-popup.firstChild.offsetWidth/2));
+      popup.style.left=left+'px';
+      popup.style.top=(rect.top-bounds.top-popup.offsetHeight-3)+'px';
+      press.popup=popup;
+      press.choice=popup.firstChild;
+      press.choice.className='selected';
+    }
+    keys.oncontextmenu=e=>e.preventDefault();
+    keys.onpointerdown=e=>{
+      const button=e.target.closest('[data-alt]');
+      if(!button||!e.isPrimary||e.button!==0)return;
+      cancelPress();
+      button.onclick=null;
+      button.setPointerCapture(e.pointerId);
+      press={button,id:e.pointerId,rect:button.getBoundingClientRect(),timer:setTimeout(showVariants,420)};
+    };
+    keys.onpointermove=e=>{
+      if(!press||press.id!==e.pointerId)return;
+      const {popup,rect}=press;
+      const x=e.clientX,y=e.clientY;
+      if(!popup){
+        if(x<rect.left-6||x>rect.right+6||y<rect.top-6||y>rect.bottom+6)clearTimeout(press.timer);
+        return;
+      }
+      const box=popup.getBoundingClientRect();
+      const overKey=x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
+      const inside=x>=box.left&&x<=box.right&&y>=box.top-12&&y<=rect.bottom;
+      const choice=overKey?popup.firstChild:inside?Array.from(popup.children).find(item=>x<=item.getBoundingClientRect().right):null;
+      press.choice?.classList.remove('selected');
+      press.choice=choice;
+      choice?.classList.add('selected');
+    };
+    keys.onpointerup=e=>{
+      if(!press||press.id!==e.pointerId)return;
+      const {popup,choice,button,rect}=press;
+      const outside=e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom;
+      cancelPress();
+      if(popup||outside){
+        // Consume the click generated by this pointer release, including a cancelled hold.
+        button.onclick=event=>{if(event.detail)event.stopPropagation();button.onclick=null};
+        if(popup&&choice)insert(choice.textContent);
+      }
+    };
+    keys.onpointercancel=keys.onlostpointercapture=e=>{if(press?.id===e.pointerId)cancelPress()};
+    dialog.onclose=()=>{cancelPress();observer.disconnect();window.removeEventListener('resize',fit);dialog.remove();editor=null};
     if(writable())keyboard();
     else{
       input.readOnly=true;
@@ -276,13 +370,16 @@ function createDndView(root, schema) {
         return;
       }
       const c=b.dataset.key;
-      if(['abc','123','#+='].includes(c)){mode=c==='#+='?'sym':c;upper=false;keyboard();return}
-      if(c==='⇧'){upper=!upper;keyboard();return}
-      let a=input.selectionStart,z=input.selectionEnd;
-      if(c==='⌫'&&a===z&&a)a-=Array.from(input.value.slice(0,a)).pop().length;
-      input.setRangeText(({'⌫':'','Spazio':' ','↵':'\n','−':'-'})[c]??c,a,z,'end');
-      if(upper){upper=false;keyboard()}
-      input.focus();input.scrollTop=input.scrollHeight;
+      if(['abc','?123','#+='].includes(c)){
+        mode={'abc':'abc','?123':kind==='number'&&mode==='abc'?'123':'sym','#+=':mode==='123'?'sym':'more'}[c];
+        caps=upper=false;keyboard();return;
+      }
+      if(c==='⇧'){
+        const now=performance.now();
+        caps=upper&&!caps&&now-shiftTime<400;
+        upper=caps||!upper;shiftTime=now;keyboard();return;
+      }
+      insert(c);
     };
     dialog.showModal();input.focus();input.select();
   }

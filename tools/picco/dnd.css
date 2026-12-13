@@ -91,9 +91,23 @@ dialog.writer{position:fixed;inset:auto;margin:0;padding:0;max-height:none;max-w
 .writer strong{max-height:15cqw;overflow:auto}
 .writer textarea{min-height:0;flex:1;resize:none;font:6cqw/1.4 Georgia;background:white;color:black;padding:2cqw;border:1px solid}
 .writer output{font-size:4cqw}
-.writer .keys>div,.writer .commands{display:flex;gap:.8cqw;margin-top:1cqw}
+.writer .keys{position:relative;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.writer .keys>div:not(.variants),.writer .commands{display:flex;gap:1cqw;margin-top:1.55cqw}
 .writer button{min-width:0;min-height:12cqw;flex:1;padding:0;border:1px solid;border-radius:1cqw;font:500 5.2cqw system-ui}
-.writer [data-key="Spazio"]{flex:2}
+.writer .keys button{position:relative;border:0;border-radius:2cqw;box-shadow:inset 0 0 0 1px #888;background:white;font-size:6.1cqw;min-height:14cqw}
+.writer .keys[data-mode="abc"]>div:nth-child(2){margin-inline:4.85cqw}
+.writer .keys .functionKey{background:#deded8;box-shadow:none;font-size:5.4cqw;flex:1.5}
+.writer .keys>div:nth-child(3) .functionKey{margin-inline-end:1cqw}
+.writer .keys>div:nth-child(3) .functionKey:last-child{margin-inline:1cqw 0}
+.writer .keys [data-key="Spazio"]{flex:4.6;font-size:4.3cqw;font-weight:400}
+.writer .keys :is([data-key="?123"],[data-key="abc"],[data-key="#+="]){font-size:4.35cqw;flex:1.65}
+.writer .keys [data-alt]::after{content:attr(data-hint);position:absolute;top:.4cqw;right:1cqw;font:500 3cqw/1 system-ui;color:#555}
+.writer .keys :is([aria-pressed=true],[data-key="↵"],button:active),.writer .variants .selected{background:#111;color:white;box-shadow:none}
+.writer .keys button:active::after{color:white}
+.writer .variants{position:absolute;z-index:1;display:flex;padding:1cqw;border:1px solid #111;border-radius:2cqw;background:white;box-shadow:0 1cqw 2cqw #0003;pointer-events:none}
+.writer .variants span{display:grid;place-items:center;width:12cqw;height:14cqw;border-radius:1.4cqw;font-size:7cqw}
+.writer .commands{gap:2cqw;margin-top:2cqw}
+.writer .commands button{border-radius:5cqw;min-height:11cqw;font-size:4.7cqw}
 
 #reader .save .field{width:auto;min-height:7cqw}
 .ink .folio{break-inside:auto;gap:1cqw 3cqw}
