@@ -128,6 +128,13 @@ I dati restano sulla SD dopo la revoca. Non usare il vecchio firmware
 con file SD del nuovo formato. In Daggerheart sono disponibili PF segnati,
 Stress, Hope e armatura usata. Le schede bloccate restano in sola lettura.
 
+In **Attacchi** ogni riga mostra nome e bonus sopra, danni e tipo, gittata e
+munizioni sotto. Tocca un valore per vedere il nome del campo nell’editor.
+Gittata e munizioni sono campi aggiuntivi dell’archivio, assenti nel PDF. **Note su attacchi e incantesimi** è lo
+stesso campo di testo libero sotto le tre righe nella prima pagina del PDF.
+Con versioni dell’app prive dei sei campi aggiuntivi, il Picco li conserva
+sulla SD fino alla prima sincronizzazione in scrittura con l’app aggiornata.
+
 Ogni invio conserva un identificativo fino alla conferma. Se cambiano risorse
 diverse, i valori vengono uniti. Se cambia la stessa risorsa il lettore chiede
 quale valore conservare. Tocca due volte la scelta per confermarla. Se manca
@@ -146,6 +153,13 @@ precedente conserva entrambi i file. Il recupero può perdere l’ultima modific
 Apri `tools/picco/index.html` in Chromium per simulare telefono e lettore
 con dati fittizi. La prova nel browser usa la memoria locale del profilo.
 La scelta di sommare le variazioni è disponibile solo nella simulazione.
+
+Sul Picco e nel simulatore, l’icona del **d20** permette di tirare d4, d6, d8, d10,
+d12, d20 e d100. In Daggerheart, **Dualità** tira insieme i due d12 di
+Speranza e Paura. Il selettore sostituisce la barra di navigazione. Tocca
+più dadi per sommarli, fino a 12. Ogni risultato scade dopo 20 secondi.
+Tocca × per chiudere la barra o un risultato per azzerare i tiri. I tiri
+restano locali e non modificano la scheda.
 
 Nel simulatore D&D, sfoglia le pagine in orizzontale con un gesto o con
 ← e →. **☰** apre l’indice. Tocca un campo per scrivere con la tastiera

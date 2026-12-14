@@ -11,7 +11,7 @@ int main() {
   PiccoSheetActivity reader(renderer, input);
   reader.onEnter();
   reader.activateIndex(0);
-  assert(reader.listCount() == 24);
+  assert(reader.listCount() == 25);
 
   // The phone stores the HP change, but the reply is lost.
   reader.activateIndex(2);
@@ -37,11 +37,11 @@ int main() {
 
   reboot.activateIndex(0);
   assert(reboot.book && reboot.state["sheet"]["layout"]==2);
-  assert(reboot.state["sheet"]["resources"].size()>=332);
+  assert(reboot.state["sheet"]["resources"].size()>=338);
   for(int page=0;page<20;page++){
     reboot.book->page=page;
     reboot.book->draw(renderer,reboot.state.as<JsonVariantConst>());
-    assert(reboot.book->count>0 && reboot.book->count<48);
+    assert(reboot.book->count>0 && reboot.book->count<reboot.book->maxTargets);
   }
   auto write=[&](const char* k,const char* v){
     strcpy(reboot.book->key,k);
@@ -50,6 +50,8 @@ int main() {
   };
   write("Backstory","Città di Elèna");
   write("Check Box 23","2");
+  write("PiccoRange1","special");
+  write("PiccoAmmo1","0");
   write("CharacterName","Mirè");
   reboot.activateIndex(0);
   assert(reboot.state["flight"].size());

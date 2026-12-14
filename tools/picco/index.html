@@ -85,7 +85,8 @@ fieldset label{padding:5px}
 </section>
 <div class="grid">
 <section class="device"><small>BOOX Picco · 480 × 800</small>
-<div class="case"><div class="screen" id="reader"></div></div>
+<div class="case"><div class="panel"><div class="screen" id="reader"></div>
+<div id="roller"><output aria-live="polite"></output><div hidden></div></div></div></div>
 <p class="caption">Tocca − o + per modificare. Scorri di lato o usa ↑ e ↓ per cambiare risorsa.</p></section>
 <section id="phone" hidden><small>Telefono · Scheda classica</small>
 <div id="mobile"><div id="paper"></div></div>
@@ -127,6 +128,7 @@ fieldset label{padding:5px}
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
+const dice=createDice(byId('roller'));
 const dndView=createDndView(byId('reader'),dndSchema);
 const caption=document.querySelector('.device .caption'),originalCaption=caption.textContent;
 let previewChanged,unsaved=false;
@@ -162,7 +164,7 @@ byId('json').onchange=async e=>{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
       unsaved=false;
     };
-    select.onchange=()=>dndView.select(sheets[select.selectedIndex],archive.blobs??{});
+    select.onchange=()=>{dice.reset();dndView.select(sheets[select.selectedIndex],archive.blobs??{})};
     select.onchange();
     byId('exitPreview').hidden=false;
     document.querySelector('main').classList.add('preview');
@@ -179,7 +181,7 @@ byId('exitPreview').onclick=()=>{
   byId('characters').replaceChildren();
   byId('characters').hidden=byId('exitPreview').hidden=true;
   byId('error').textContent='';
-  dndView.select();
+  dice.reset();dndView.select();
   render();
 };
 const games=[
@@ -195,6 +197,7 @@ function fail(message){
 }
 byId('failure').oncancel=e=>e.preventDefault();
 function load(){
+  dice.reset();
   game=games[byId('game').selectedIndex];
   try{
     store=PiccoSync.open(localStorage,game.name,game.resources);
@@ -335,7 +338,7 @@ function render(message=''){
     <div class="resource">${counter(page)}
     ${max?`<div class="track">${Array.from({length:max},(_,i)=>`<i class="${i<values[0][page]?'on':''}"></i>`).join('')}</div>`:''}</div>
     <div class="stats">${game.stats.map(([k,v])=>`<div><small>${k}</small>${v}</div>`).join('')}</div>
-    <nav><button data-step="-1" aria-label="Precedente">‹</button>${page+1} / ${game.resources.length}<button data-step="1" aria-label="Successiva">›</button></nav>
+    <nav><button data-step="-1" aria-label="Precedente">‹</button>${page+1} / ${game.resources.length}${diceButton}<button data-step="1" aria-label="Successiva">›</button></nav>
     </div>`;
   byId('phone').hidden=!phoneOpen;
   document.querySelector('.grid').classList.toggle('open',phoneOpen);
@@ -444,12 +447,14 @@ for(const [device,id] of ['reader','mobile'].entries()){
     if(!button||button.disabled)return;
     const data=button.dataset;
     if(device===0&&swiped&&e.detail)return;
+    if(device===0&&data.dice!=null)return dice.open(game===games[1]);
     if(device===0&&game===games[0]&&dndView.action(data))return;
     if(data.step)step(Number(data.step));
     else change(device,Number(data.index),Number(data.delta));
   };
 }
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')dice.close();
   if(document.querySelector('dialog[open]')||e.target.matches('select,input'))return;
   if(e.target.matches('[role="button"][data-field]')&&['Enter',' '].includes(e.key)){
     e.preventDefault();e.target.click();return;

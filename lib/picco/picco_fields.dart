@@ -332,4 +332,10 @@ const piccoFields = <String, bool>{
   'Check Box 3082': true,
   'Spells 101013': false,
   'Check Box 3083': true,
+  'PiccoRange1': false,
+  'PiccoAmmo1': false,
+  'PiccoRange2': false,
+  'PiccoAmmo2': false,
+  'PiccoRange3': false,
+  'PiccoAmmo3': false,
 };
