@@ -185,7 +185,7 @@ void main() {
     final full = PiccoArchive(repo, c.id, allowFull: true, readOnly: true);
     final data = await full.read(full: true);
     expect(data['locked'], true);
-    expect((data['resources'] as Map).length, 332);
+    expect((data['resources'] as Map).length, 338);
     expect((await full.read())['layout'], isNull);
     await expectLater(
       full.apply({'layout': 2}),
@@ -267,7 +267,7 @@ void main() {
     expect((await repo.getCharacter(c.id))!.fields['HPCurrent'], '28');
   });
 
-  test('scheda completa con miniatura, commento e 332 campi', () async {
+  test('scheda completa con miniatura, commento e 338 campi', () async {
     final photo = img.Image(width: 2, height: 2)..clear(img.ColorRgb8(0, 0, 0));
     c.fields['CharacterAppearanceImage'] = await repo.storeImage(
       img.encodePng(photo),
@@ -278,7 +278,7 @@ void main() {
     final data = await full.read(full: true);
     expect((data['images'] as Map)['CharacterAppearanceImage'], 'f' * 2304);
     final rows = data['resources'] as Map;
-    expect(rows.length, 333);
+    expect(rows.length, 339);
     const key = 'note:Spells 1015';
     await full.apply({
       'layout': 2,

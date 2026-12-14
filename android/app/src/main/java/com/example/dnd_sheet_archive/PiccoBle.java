@@ -31,6 +31,8 @@ final class PiccoBle extends BluetoothGattCallback {
     private String address;
     private AlertDialog confirmation;
     private boolean running;
+    private boolean highPriority;
+    private int idlePolls;
     private int packet, nonce, offset, code;
     private byte[] request, reply;
     private final Runnable timeout = () -> fail("Tempo scaduto");
@@ -97,6 +99,8 @@ final class PiccoBle extends BluetoothGattCallback {
         if (old != null) try { old.close(); } catch (RuntimeException ignored) {}
         request = reply = null;
         offset = 0;
+        idlePolls = 0;
+        highPriority = false;
         packet = 20;
         pipe = null;
     }
@@ -191,12 +195,21 @@ final class PiccoBle extends BluetoothGattCallback {
         });
     }
 
+    private void setPriority(BluetoothGatt g, boolean high) {
+        if (high == highPriority) return;
+        highPriority = high;
+        g.requestConnectionPriority(high
+            ? BluetoothGatt.CONNECTION_PRIORITY_HIGH
+            : BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER);
+    }
+
     @Override public void onServicesDiscovered(BluetoothGatt g, int result) {
         run(g, () -> {
             BluetoothGattService service = g.getService(SERVICE);
             pipe = service == null ? null : service.getCharacteristic(PIPE);
             if (result != 0 || pipe == null) { fail("Firmware incompatibile"); return; }
-            g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH);
+            idlePolls = 0;
+            setPriority(g, true);
             poll();
         });
     }
@@ -211,9 +224,13 @@ final class PiccoBle extends BluetoothGattCallback {
         run(g, () -> {
             if (result != 0 || bytes == null) { fail("Lettura non autorizzata"); return; }
             if (bytes.length == 1 && bytes[0] == 0 && request == null) {
-                main.postDelayed(() -> run(g, this::poll), 1000);
+                idlePolls++;
+                if (idlePolls >= 3) setPriority(g, false);
+                long delayMs = idlePolls < 3 ? 1000 : idlePolls < 8 ? 2000 : 3000;
+                main.postDelayed(() -> run(g, this::poll), delayMs);
                 return;
             }
+            idlePolls = 0;
             ByteBuffer frame = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
             int id = frame.getInt(), length = frame.getInt(), pos = frame.getInt();
             if (frame.getShort() != 0 || length < 1 || length > 24576 || pos != offset ||
@@ -225,7 +242,7 @@ final class PiccoBle extends BluetoothGattCallback {
             int size = frame.remaining();
             frame.get(request, offset, size);
             offset += size;
-            if (offset < length) { poll(); return; }
+            if (offset < length) { setPriority(g, true); poll(); return; }
             deadline(45000);
             if (address == null) {
                 long check = 100000 + (nonce & 0xffffffffL) % 900000;
@@ -267,6 +284,7 @@ final class PiccoBle extends BluetoothGattCallback {
                 reply = (byte[]) response.get(1);
                 if (reply.length == 0 || reply.length > 98304) { fail("Risposta non valida"); return; }
                 offset = 0;
+                if (reply.length > packet - 14) setPriority(g, true);
                 write();
             }
         });

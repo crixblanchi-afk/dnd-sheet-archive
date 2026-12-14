@@ -13,6 +13,8 @@ void main() {
     final c = await repo.createCharacter('Aél – test');
     c.fields.addAll({
       'HPMax': '36',
+      'Wpn1 Damage': 'original',
+      'AttacksSpellcasting': 'nota',
       'HPCurrent': '28',
       for (int i = 19; i <= 27; i++) 'SlotsTotal $i': '4',
     });
@@ -77,6 +79,11 @@ void main() {
       304,
     ]);
     expect(requests[6], requests[7]);
+    final fields = (await repo.getCharacter(c.id))!.fields;
+    expect(fields['PiccoRange1'], 'special');
+    expect(fields['PiccoAmmo1'], '0');
+    expect(fields['Wpn1 Damage'], 'original');
+    expect(fields['AttacksSpellcasting'], 'nota');
     expect(
       (await repo.getCharacter(c.id))!.fields['Backstory'],
       'Dopo la città',

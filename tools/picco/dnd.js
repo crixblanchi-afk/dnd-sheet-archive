@@ -9,7 +9,8 @@ function exampleSheet(schema) {
     'Wpn Name':'Pugnale', 'Wpn1 AtkBonus':'+6', 'Wpn1 Damage':'1d4 + 3 perforanti',
     'Wpn Name 2':'Arco corto', 'Wpn2 AtkBonus ':'+6', 'Wpn2 Damage ':'1d6 + 3 perforanti',
     'Wpn Name 3':'Dardo di fuoco', 'Wpn3 AtkBonus  ':'+7', 'Wpn3 Damage ':'2d10 fuoco',
-    AttacksSpellcasting:'Attacco furtivo · 1d6 una volta per turno.\nArco corto · gittata 24 / 96 m.',
+    PiccoRange2:'24 / 96 m', PiccoAmmo2:'12',
+    AttacksSpellcasting:'Attacco furtivo · 1d6 una volta per turno.',
     'Features and Traits':'Scurovisione · 18 m\nRetaggio fatato\nTrance\nRecupero arcano',
     'Feat+Traits':'Azione scaltra\nPuoi usare l’azione bonus per Scatto, Disimpegno o Nascondersi.',
     ProficienciesLang:'Comune, elfico, draconico, gergo ladresco.\nArmi semplici, archi, armature leggere, arnesi da scasso.',
@@ -47,6 +48,13 @@ function exampleSheet(schema) {
     'Spells 1015':'L’armatura dura 8 ore.','Treasure':'Chiedere a Lys se riconosce il simbolo.'}};
 }
 
+const diceButton = `<button data-dice aria-label="Lancia dadi" title="Lancia dadi">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 1 22 6.5V17.5L12 23 2 17.5V6.5Z"/>
+    <path stroke-width="1.3" d="M12 6 18 16H6Z M12 1V6 M2 6.5 12 6 22 6.5 18 16 22 17.5 M18 16 12 23 6 16 2 17.5 M6 16 2 6.5"/>
+  </svg>
+</button>`;
+
 function createDndView(root, schema) {
   const paths=[
     'M3 11 12 3 21 11 M6 9v12h12V9 M10 21v-7h4v7',
@@ -61,16 +69,15 @@ function createDndView(root, schema) {
     'M3 4q9 4 18 0v7q0 7-9 11-9-4-9-11ZM7 10l2 1m6 0 2-1M9 15q3 3 6 0',
     'M2 12Q12-4 22 12 12 28 2 12ZM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
     'M4 4l6-2 5 3 6-2v17l-6 2-5-3-6 2ZM10 2v17m5-14v17',
-    'M3 3h18v14H9l-6 5ZM7 8h10M7 12h6'
   ];
   const icon=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
   const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const demo=exampleSheet(schema);
-  const pages=['Personaggio','Abilità','Attacchi','Magia','Inventario','Privilegi','Identità','Personalità','Storia','Commenti'];
-  const symbols=[3,4,5,6,7,8,1,9,11,12];
+  const pages=['Personaggio','Abilità','Attacchi','Magia','Inventario','Privilegi','Identità','Personalità','Storia'];
+  const symbols=[3,4,5,6,7,8,1,9,11];
   const labels=new Map();
-  const cast=[['Spellcasting Class 2','Classe'],['SpellcastingAbility 2','Caratt.'],['SpellSaveDC  2','CD'],['SpellAtkBonus 2','Attacco']];
-  let section=0,leaf=0,menu=false,character=demo,blobs={},options,fields,comments,editor;
+  const cast=[['SpellcastingAbility 2','Caratteristica'],['SpellSaveDC  2','CD'],['SpellAtkBonus 2','Attacco']];
+  let section=0,leaf=0,menu=false,character=demo,blobs={},options,fields,editor;
   const writable=()=>character===demo?!options.readOnly:!character.locked;
   const val=k=>escape(fields[k]??(k==='CharacterName'?character.name:''))||'—';
   function field(k,l,kind='text',cls='',label=true){
@@ -85,10 +92,10 @@ function createDndView(root, schema) {
     const v=fields[k];
     return `<button class="mark" data-field="${escape(k)}" data-kind="${skill?'skill':'check'}" aria-label="${escape(l)}">${v==='expertise'?'◆':v===true?'●':'○'}</button>`;
   }
-  function note(k,l,i,cls='',comment=false){
-    if(!comment)labels.set(k,l);
-    const value=comment?escape(comments[k]):val(k);
-    return `<div class="note ${cls}" role="button" tabindex="0" data-field="${escape(k)}" data-kind="${comment?'comment':'memo'}"><h3>${icon(i)}${escape(l)}</h3><div>${value}</div></div>`;
+  function note(k,l,i,cls=''){
+    labels.set(k,l);
+    const value=val(k);
+    return `<div class="note ${cls}" role="button" tabindex="0" data-field="${escape(k)}" data-kind="memo"><h3>${icon(i)}${escape(l)}</h3><div>${value}</div></div>`;
   }
   function picture(k,l){
     labels.set(k,l);
@@ -106,51 +113,79 @@ function createDndView(root, schema) {
       group(number('HPCurrent','Punti ferita')+number('HPMax','Massimi')+number('HPTemp','Temp.'),3,'heart')+
       group(field('HD','Dadi vita')+field('HDTotal','Totali')+
         '<div class="death">'+schema.death.map((keys,i)=>'<div>'+(i?'✕':'✓')+keys.map((k,j)=>mark(k,(i?'Fallimenti ':'Successi ')+(j+1))).join('')+'</div>').join('')+'</div>',3,'dice')+
-      group(schema.abilities.map(([name,abbr,score,mod,save,box])=>
-        `<div class="ability"><small>${abbr}</small><div>${field(mod,name+' · Mod.','number','mod',false)}${field(score,name,'number','score',false)}</div><div class="save">${mark(box,name+' · Competenza')}TS ${field(save,name+' · TS','number','',false)}</div></div>`).join(''),3,'six')+
+      group(schema.abilities.map(([name,abbr,score,mod])=>
+        `<div class="ability"><small>${abbr}</small><div>${field(mod,name+' · Mod.','number','mod',false)}${field(score,name,'number','score',false)}</div></div>`).join(''),3,'six')+
       group(number('ProfBonus','Competenza')+number('Passive','Perc. passiva')+number('Inspiration','Ispirazione'),3,'passive');
   }
   function skills(){
-    return group(schema.abilities.map(([name,abbr,,mod])=>{
+    function ability([name,abbr,,mod,save,box]){
       const items=schema.skills.filter(([,a])=>a===abbr);
-      if(!items.length)return '';
       return `<div class="skillBox"><h3>${name} <b>${val(mod)}</b></h3>`+
+        `<div class="save">${mark(box,'Competenza TS '+name)}${field(save,'TS '+abbr,'number')}</div>`+
         items.map(([l,,k,b])=>`<div>${mark(b,l+' · Competenza',true)}${field(k,l,'number')}</div>`).join('')+'</div>';
-    }).join(''),2,'skills')+'<div class="legend">● Competenza　 ◆ Maestria</div>'+number('Passive','Percezione passiva','passive');
+    }
+    // Nine skills and three saving throws in each column, including Constitution.
+    return group([['FOR','DES','SAG'],['COS','INT','CAR']].map(column=>
+      '<div>'+column.map(abbr=>ability(schema.abilities.find(a=>a[1]===abbr))).join('')+'</div>'
+    ).join(''),2,'skills');
   }
-  function magic(){
-    return group(cast.map(([k,l],i)=>field(k,l,i>1?'number':'text')).join(''),2,'casting')+
-      group(schema.levels.map(({title,total,spent,rows},n)=>{
-        const count=rows.filter(([k])=>fields[k]).length;
-        const max=fields[total],left=Number(max)-Number(fields[spent]||0);
-        const slots=n&&max!=null&&max!==''?`<span>${left>=0?left:'—'}/${val(total)} slot</span>`:'';
-        return `<button class="tier" data-go="${10+n}" aria-label="${title}"><b>${n||'✦'}</b><div>${n?'Livello '+n:title}<small>${count} noti</small>${slots}</div></button>`;
-      }).join(''),2,'book');
+  const magicPage=n=>n?10+n:3;
+  function populated(n){
+    const {total,spent,rows}=schema.levels[n];
+    return (n>0&&(Number(fields[total])>0||Number(fields[spent])>0))||
+      rows.some(([key,box])=>fields[key]||(box&&fields[box]===true));
   }
-  function spells(n){
+  function magic(n){
     const {title,total,spent,rows}=schema.levels[n];
-    const left=Number(fields[total])-Number(fields[spent]||0);
-    return `<div class="spellHead"><button data-go="3" aria-label="Grimorio">${icon(6)}${n||'✦'}</button>`+
-      (n?number(total,'Slot totali')+number(spent,'Usati')+`<div><small>Rimasti</small>${Number.isInteger(left)&&left>=0?left:'—'}</div>`:'Trucchetti')+'</div>'+
-      (n?'<div class="legend">● Preparato　 ○ Non preparato</div>':'')+
-      group(rows.map(([k,b],j)=>{
-        const l=title+' · '+(fields[k]||('Riga '+(j+1)));
-        return '<div class="spell">'+(b?mark(b,l+' · Preparato'):'✦')+field(k,l,'text','',false)+'</div>';
-      }).join(''),2,'folio');
+    const head=n?'<div class="slots"><strong>Livello '+n+'</strong><div class="slotPair">'+number(total,'Slot totali')+number(spent,'Usati')+'</div></div>':
+      group(cast.map(([k,l],i)=>field(k,l,i?'number':'text')).join(''),3,'casting');
+    const tabs=schema.levels.map(({title},i)=>
+      `<button data-go="${magicPage(i)}" aria-label="${title}" aria-pressed="${n===i}" class="${populated(i)?'known':''}">${i||'T'}</button>`
+    ).join('');
+    const filled=[],empty=[];
+    let prepared=0;
+    rows.forEach(([key,box],j)=>{
+      const ready=box&&fields[box]===true;
+      if(ready)prepared++;
+      const label=title+' · #'+(j+1);
+      labels.set(key,label);
+      let toggle='';
+      if(box){
+        const caption=label+' · Preparato';
+        labels.set(box,caption);
+        toggle=`<button class="mark" data-field="${escape(box)}" data-kind="check" aria-label="${escape(caption)}" aria-pressed="${ready}">${icon(8)}</button>`;
+      }
+      const text=escape(fields[key]??'');
+      const name=`<button class="field" data-field="${escape(key)}" data-kind="text" aria-label="${escape(label)}"><b>${text}</b></button>`;
+      (fields[key]||ready?filled:empty).push(`<div class="incantation${ready?' ready':''}">${toggle}${name}</div>`);
+    });
+    const summary=n?`Preparati　${prepared} / ${filled.length}`:`Trucchetti　${filled.length} / ${rows.length}`;
+    return '<div class="grimoire">'+head+'<div class="levels">'+tabs+'</div><h3>'+icon(6)+summary+'</h3>'+
+      (filled.length?group(filled.join(''),2,'cards written'):'')+
+      (empty.length?group(empty.join(''),3,'cards vacant'):'')+
+      (Math.ceil(filled.length/2)*15.5+Math.ceil(empty.length/3)*13<(n?99:85)?
+        '<div class="finial" aria-hidden="true">'+icon(8)+icon(8)+icon(8)+'</div>':'')+'</div>';
   }
   function content(i){
     switch(i){
       case 0:return home();
       case 1:return skills();
-      case 2:return schema.attacks.map(([k,b,d],j)=>'<div class="attack">'+icon(5)+field(k,'Attacco '+(j+1))+number(b,'Bonus')+field(d,'Danni e tipo')+'</div>').join('')+note('AttacksSpellcasting','Attacchi e incantesimi',5,'large');
-      case 3:return magic();
-      case 4:return group(schema.coins.map(([k,l])=>number(k,l)).join(''),5,'coins')+note('Equipment','Equipaggiamento',7,'pack')+note('Treasure','Tesoro',8,'large');
+      case 2:return schema.attacks.map(([name,bonus,damage],i)=>{
+        const [range,ammo]=schema.attackExtras[i];
+        const item=(key,label,cls,kind='text')=>field(key,label+' '+(i+1),kind,cls,false);
+        return '<div class="attack">'+icon(5)+item(name,'Attacco','attackName')+
+          item(bonus,'Bonus','bonus','number')+item(damage,'Danni e tipo','damage')+
+          item(range,'Gittata','range')+item(ammo,'Munizioni','ammo','number')+'</div>';
+      }).join('')+note('AttacksSpellcasting','Note su attacchi e incantesimi',5,'large');
+      case 3:return magic(0);
+      case 4:return note('Equipment','Equipaggiamento',7,'pack')+
+        '<div class="treasury">'+note('Treasure','Tesoro',8,'large')+
+        group(schema.coins.map(([k,l])=>number(k,l)).join(''),5,'coins')+'</div>';
       case 5:return note('Features and Traits','Privilegi e tratti',8,'large')+note('Feat+Traits','Altri privilegi e tratti',3,'large')+note('ProficienciesLang','Competenze e linguaggi',6,'large');
-      case 6:return crest()+pair(schema.identity)+picture('CharacterAppearanceImage','Ritratto')+pair(schema.appearance);
+      case 6:return crest()+pair(schema.identity)+field('Spellcasting Class 2','Classe da incantatore','text','casterClass')+picture('CharacterAppearanceImage','Ritratto')+pair(schema.appearance);
       case 7:return schema.traits.map(([k,l],j)=>note(k,l,[1,8,2,9][j],'personal')).join('');
       case 8:return field('CharacterName 2','Nome sulla seconda pagina')+note('Backstory','Storia',11,'large')+field('FactionName','Fazione')+picture('FactionSymbolImage','Simbolo')+note('Allies','Alleati e organizzazioni',1,'large');
-      case 9:return Object.entries(comments).map(([k])=>note(k,labels.get(k)??k,12,'',true)).join('')||'<p>Nessun commento.</p>';
-      default:return spells(i-10);
+      default:return magic(i-10);
     }
   }
   function pane(){return root.querySelector('.leaves')}
@@ -165,17 +200,15 @@ function createDndView(root, schema) {
   function render(next){
     if(next)options=next;
     fields={...character.fields};
-    comments={...character.comments};
     if(character===demo){
       Object.assign(fields,options.local?.fields);
-      Object.assign(comments,options.local?.comments);
       const [hp,temp,one,two]=options.values;
       Object.assign(fields,{HPCurrent:hp,HPTemp:temp,'SlotsRemaining 19':fields['SlotsTotal 19']-one,'SlotsRemaining 20':fields['SlotsTotal 20']-two});
     }
-    if(!labels.size)for(let i=0;i<20;i++)if(i!==9)content(i);
-    const index=()=>group(pages.map((l,i)=>`<button data-go="${i}" class="${i===(section>=10?3:section)?'current':''}">${icon(symbols[i])}${l}</button>`).join(''),2,'toc');
+    if(!labels.size)for(let i=0;i<20;i++)if(i!==9&&i!==10)content(i);
+    const index=()=>group(pages.map((l,i)=>`<button data-go="${i}" class="${i===(section>=10?3:section)?'current':''}">${i===0?'<span class="emblem">'+icon(3)+'</span>':icon(symbols[i])}${l}</button>`).join(''),2,'toc');
     root.innerHTML=`<article class="ink"><div class="leaves">${menu?index():content(section)}</div>
-      <nav><button data-step="-1" aria-label="Precedente">‹</button><button data-menu aria-label="Indice">${menu?'×':'☰'}</button><button data-step="1" aria-label="Successiva">›</button></nav></article>`;
+      <nav><button data-step="-1" aria-label="Precedente">‹</button><button data-menu aria-label="Indice">${menu?'×':'☰'}</button>${diceButton}<button data-step="1" aria-label="Successiva">›</button></nav></article>`;
     position();
   }
   function move(i,last=false){
@@ -191,8 +224,14 @@ function createDndView(root, schema) {
     if(menu)return toggle();
     const last=position()||0;
     if(dir>0?leaf<last:leaf>0){leaf+=dir;position();return}
-    if(section>=10)move(section+dir<10||section+dir>19?3:section+dir,dir<0);
-    else move((section+dir+10)%10,dir<0);
+    if((section===3&&dir>0)||(section===4&&dir<0)||section>=11){
+      const current=section===3?0:section===4?10:section-10;
+      for(let n=current+dir;n>0&&n<10;n+=dir){
+        if(populated(n))return move(magicPage(n),dir<0);
+      }
+      return move(dir>0?4:3,dir<0);
+    }
+    move((section+dir+pages.length)%pages.length,dir<0);
   }
   function store(k,kind,v){
     if(!writable())return;
@@ -200,17 +239,17 @@ function createDndView(root, schema) {
       const error=options.edit(k,kind,v,labels.get(k)??k);
       if(error)return error;
     }else{
-      const data=kind==='comment'?character.comments:character.fields;
+      const data=character.fields;
       const changed=[];
       const update=(obj,key,value,clock)=>{
         if(obj[key]===value)return;
         obj[key]=value;
         changed.push(clock);
       };
-      if(kind!=='comment'&&['CharacterName','CharacterName 2'].includes(k)){
+      if(['CharacterName','CharacterName 2'].includes(k)){
         update(character,'name',v,'name');
         for(const name of ['CharacterName','CharacterName 2'])update(data,name,v,'field:'+name);
-      }else update(data,k,v,(kind==='comment'?'comment:':'field:')+k);
+      }else update(data,k,v,'field:'+k);
       if(!changed.length)return;
       // Preserve the clock floor of older JSON backups when updating individual fields.
       if(character.updatedAt){
@@ -230,7 +269,7 @@ function createDndView(root, schema) {
     render();
   }
   function edit(k,kind){
-    const value=(kind==='comment'?comments[k]:fields[k]??(k==='CharacterName'?character.name:''))??'';
+    const value=(fields[k]??(k==='CharacterName'?character.name:''))??'';
     if(writable()&&(kind==='check'||kind==='skill')){
       return store(k,kind,value===true?(kind==='skill'?'expertise':false):value==='expertise'?false:true);
     }
@@ -384,7 +423,11 @@ function createDndView(root, schema) {
     dialog.showModal();input.focus();input.select();
   }
   function action(data){
-    if(data.go!=null)move(Number(data.go));
+    if(data.go!=null){
+      const page=Number(data.go);
+      if(!Number.isInteger(page)||page<0||page===9||page>=20)return false;
+      move(page===10?3:page);
+    }
     else if(data.menu!=null)toggle();
     else if(data.field!=null)edit(data.field,data.kind);
     else return false;
@@ -396,4 +439,69 @@ function createDndView(root, schema) {
   }
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(position).observe(root);
   return {render,step,action,select,keys:()=>Array.from(labels.keys())};
+}
+
+function createDice(layer){
+  const output=layer.querySelector('output'),bar=layer.querySelector('div');
+  const rolls=[];
+  function button(label,action){
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.onclick=action;
+    return b;
+  }
+  function discard(){
+    clearTimeout(rolls.shift().timer);
+  }
+  function clear(){
+    while(rolls.length)discard();
+    output.replaceChildren();
+  }
+  function draw(){
+    output.replaceChildren();
+    for(const die of rolls){
+      const b=button(String(die.value),clear);
+      const label=document.createElement('small');
+      b.className='die d'+die.sides;
+      label.textContent=die.label.startsWith('d')?die.label:die.label[0];
+      b.prepend(label);
+      b.title=die.label+' · Azzera i dadi';
+      output.append(b);
+    }
+    if(rolls.length<2)return;
+    let total='Totale '+rolls.reduce((sum,d)=>sum+d.value,0);
+    if(rolls[0].label==='Speranza'){
+      const d=rolls[0].value-rolls[1].value;
+      total+=' · '+(!d?'Critico':d>0?'Speranza':'Paura');
+    }
+    const sum=button(total,clear);
+    sum.className='sum';
+    output.append(sum);
+  }
+  function add(sides,label){
+    if(rolls.length===12){
+      if(rolls[0].label==='Speranza')discard();
+      discard();
+    }
+    rolls.push({label,sides,value:1+Math.floor(Math.random()*sides),timer:setTimeout(()=>{
+      if(label==='Speranza')discard();
+      discard();
+      draw();
+    },20000)});
+  }
+  function close(){bar.hidden=true}
+  function open(duality){
+    bar.replaceChildren();
+    for(const sides of [4,6,8,10,12,20,100]){
+      bar.append(button('d'+sides,()=>{add(sides,'d'+sides);draw()}));
+    }
+    bar.append(button('×',close));
+    if(duality){
+      const dual=button('Dualità',()=>{clear();add(12,'Speranza');add(12,'Paura');draw()});
+      dual.className='duality';
+      bar.append(dual);
+    }
+    bar.hidden=false;
+  }
+  return {open,close,reset(){close();clear()}};
 }
