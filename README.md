@@ -17,7 +17,8 @@ stesso snapshot invece di crearne uno nuovo; passata la finestra si riparte con
 una versione nuova.
 
 Il pulsante **Visualizzazione scheda**, in alto, permette di scegliere **A pagine**,
-**A scorrimento**, **Verticale** o **Verticale a pagine**. La scelta viene ricordata sul dispositivo. La
+**A scorrimento**, **Verticale**, **Verticale a pagine** e, per D&D, **Picco**.
+La scelta viene ricordata sul dispositivo. La
 vista a pagine usa tutto lo spazio disponibile, senza zoom né barra inferiore:
 uno swipe orizzontale gira il foglio. La vista a scorrimento mostra i tre fogli
 in una colonna continua e offre zoom, adattamento alla larghezza e barre di
@@ -29,7 +30,18 @@ o scorri lateralmente. In entrambe le viste verticali, tieni premuto il titolo
 nella barra per disattivare o riattivare la sezione. La scelta vale finché
 la scheda resta aperta e conserva tutti i dati.
 
-Nelle due modalità a pagine, il tachimetro imposta la velocità di transizione
+**Picco** riprende le nove sezioni del lettore e usa gli stessi dati delle
+altre viste. Tocca il titolo in basso per aprire l’indice, scorri lateralmente
+per cambiare sezione o usa le frecce. In **Magia** le frecce passano anche
+dai livelli compilati. Tocca **T** per i trucchetti o un numero per il livello.
+Tocca un campo per aprirlo. Tieni premuto un campo o una casella per
+aggiungere, modificare o rimuovere un commento. Un puntino segnala i commenti
+presenti, che puoi leggere anche a scheda bloccata. Il d20 apre i
+dadi nella barra inferiore. Ogni risultato resta visibile per 20 secondi e
+i tiri ancora visibili si sommano. Se hai scelto Picco, le schede Daggerheart
+si aprono in **Verticale a pagine**.
+
+Nelle modalità a pagine, il tachimetro imposta la velocità di transizione
 da istantanea a lenta. Con **Istantanea** il foglio resta fermo durante lo
 swipe e cambia al rilascio, senza fotogrammi intermedi. La preferenza resta
 sul dispositivo. Il menu **Aspetto**

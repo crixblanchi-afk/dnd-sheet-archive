@@ -1166,7 +1166,7 @@ class _AppearanceBlock extends StatelessWidget {
     caption: 'Aspetto del personaggio',
     child: Column(
       children: [
-        _FramedImageField(
+        FramedImageField(
           fieldName: 'CharacterAppearanceImage',
           label: 'Ritratto del personaggio',
           boxSize: const Size(172, 222),
@@ -1256,7 +1256,7 @@ class _AlliesBlock extends StatelessWidget {
                   compact: true,
                 ),
                 const SizedBox(height: 8),
-                _FramedImageField(
+                FramedImageField(
                   fieldName: 'FactionSymbolImage',
                   label: 'Simbolo',
                   boxSize: const Size(143, 114),
@@ -1284,8 +1284,9 @@ class _AlliesBlock extends StatelessWidget {
   }
 }
 
-class _FramedImageField extends StatelessWidget {
-  const _FramedImageField({
+class FramedImageField extends StatelessWidget {
+  const FramedImageField({
+    super.key,
     required this.fieldName,
     required this.label,
     required this.boxSize,

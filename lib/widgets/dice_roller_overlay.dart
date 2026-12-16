@@ -7,11 +7,14 @@ class DiceRollerOverlay extends StatefulWidget {
   const DiceRollerOverlay({
     super.key,
     this.random,
+    this.navigationBuilder,
     this.rollLifetime = const Duration(seconds: 30),
     this.revealDuration = const Duration(milliseconds: 650),
     this.showDualityRoll = false,
   });
 
+  /// In a compact navigation bar the dice picker replaces the controls.
+  final Widget Function(VoidCallback openDice)? navigationBuilder;
   final Random? random;
   final Duration rollLifetime;
   final Duration revealDuration;
@@ -156,7 +159,11 @@ class _DiceRollerOverlayState extends State<DiceRollerOverlay> {
         curve: Curves.easeOut,
         left: 0,
         right: 0,
-        bottom: _menuOpen ? (widget.showDualityRoll ? 258 : 210) : 76,
+        bottom: widget.navigationBuilder != null
+            ? 60
+            : _menuOpen
+            ? (widget.showDualityRoll ? 258 : 210)
+            : 76,
         child: IgnorePointer(
           child: SafeArea(
             top: false,
@@ -182,91 +189,131 @@ class _DiceRollerOverlayState extends State<DiceRollerOverlay> {
           ),
         ),
       ),
-      SafeArea(
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  reverseDuration: const Duration(milliseconds: 130),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: animation,
-                      alignment: Alignment.bottomLeft,
-                      child: child,
-                    ),
-                  ),
-                  child: _menuOpen
-                      ? Material(
-                          key: const ValueKey('dice-menu'),
-                          elevation: 5,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surface.withValues(alpha: .94),
-                          borderRadius: BorderRadius.circular(22),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: SizedBox(
-                              width: 200,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (widget.showDualityRoll) ...[
-                                    _DualityRollButton(onPressed: _rollDuality),
-                                    const SizedBox(height: 8),
-                                  ],
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      for (final sides in _dice)
-                                        _DieButton(
-                                          sides: sides,
-                                          onPressed: () => _rollDie(sides),
-                                        ),
-                                      _ClearRollsButton(
-                                        onPressed: _rolls.isEmpty
-                                            ? null
-                                            : _clearRolls,
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(
-                          key: ValueKey('dice-menu-closed'),
-                        ),
-                ),
-                const SizedBox(height: 10),
-                FloatingActionButton(
-                  key: const ValueKey('dice-menu-fab'),
-                  heroTag: 'dice-menu',
-                  onPressed: _toggleMenu,
-                  tooltip: _menuOpen ? 'Chiudi lanciadadi' : 'Apri lanciadadi',
-                  child: AnimatedRotation(
-                    turns: _menuOpen ? .25 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(
-                      _menuOpen ? Icons.close : Icons.casino_outlined,
-                    ),
-                  ),
-                ),
-              ],
+      if (widget.navigationBuilder case final navigation?)
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: _menuOpen ? _diceBar(context) : navigation(_toggleMenu),
+        )
+      else
+        _floatingMenu(context),
+    ],
+  );
+
+  Widget _diceBar(BuildContext context) => Row(
+    key: const ValueKey('dice-menu'),
+    children: [
+      for (final sides in _dice)
+        Expanded(
+          child: TextButton(
+            key: ValueKey('dice-button-$sides'),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              foregroundColor: IconTheme.of(context).color,
+            ),
+            onPressed: () => _rollDie(sides),
+            child: FittedBox(
+              child: Text('d$sides', semanticsLabel: 'Lancia d$sides'),
             ),
           ),
         ),
+      Expanded(
+        child: IconButton(
+          tooltip: 'Pulisci tutti i risultati',
+          padding: EdgeInsets.zero,
+          onPressed: _rolls.isEmpty ? null : _clearRolls,
+          icon: const Icon(Icons.cleaning_services_outlined, size: 20),
+        ),
+      ),
+      Expanded(
+        child: IconButton(
+          tooltip: 'Chiudi lanciadadi',
+          padding: EdgeInsets.zero,
+          onPressed: _toggleMenu,
+          icon: const Icon(Icons.close),
+        ),
       ),
     ],
+  );
+
+  Widget _floatingMenu(BuildContext context) => SafeArea(
+    child: Align(
+      alignment: Alignment.bottomLeft,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              reverseDuration: const Duration(milliseconds: 130),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: animation,
+                  alignment: Alignment.bottomLeft,
+                  child: child,
+                ),
+              ),
+              child: _menuOpen
+                  ? Material(
+                      key: const ValueKey('dice-menu'),
+                      elevation: 5,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surface.withValues(alpha: .94),
+                      borderRadius: BorderRadius.circular(22),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: SizedBox(
+                          width: 200,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (widget.showDualityRoll) ...[
+                                _DualityRollButton(onPressed: _rollDuality),
+                                const SizedBox(height: 8),
+                              ],
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final sides in _dice)
+                                    _DieButton(
+                                      sides: sides,
+                                      onPressed: () => _rollDie(sides),
+                                    ),
+                                  _ClearRollsButton(
+                                    onPressed: _rolls.isEmpty
+                                        ? null
+                                        : _clearRolls,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('dice-menu-closed')),
+            ),
+            const SizedBox(height: 10),
+            FloatingActionButton(
+              key: const ValueKey('dice-menu-fab'),
+              heroTag: 'dice-menu',
+              onPressed: _toggleMenu,
+              tooltip: _menuOpen ? 'Chiudi lanciadadi' : 'Apri lanciadadi',
+              child: AnimatedRotation(
+                turns: _menuOpen ? .25 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(_menuOpen ? Icons.close : Icons.casino_outlined),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 
   @override
