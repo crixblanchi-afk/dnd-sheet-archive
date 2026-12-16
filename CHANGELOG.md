@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0-rc.10 — 2026-12-16
+
+- In **Visualizzazione scheda** trovi la nuova vista **Picco** per D&D 5e. Le nove sezioni usano gli stessi dati delle altre viste. Puoi provarla anche senza il lettore.
+- Tocca il titolo in basso per aprire l’indice. In **Magia** puoi scegliere il livello o usare le frecce per passare tra i livelli compilati.
+- Tieni premuto un campo o una casella per aggiungere, modificare o rimuovere un commento. Un puntino segnala i commenti, leggibili anche a scheda bloccata.
+- Tocca il **d20** nella barra inferiore per lanciare i dadi. Ogni risultato resta visibile per 20 secondi e il totale si aggiorna a ogni tiro e alla scadenza.
+- In **Attacchi** puoi inserire gittata e munizioni. Questi dati si sincronizzano anche con il lettore. Su Android la connessione Bluetooth LE usa una priorità ridotta durante le pause tra i trasferimenti.
+
+La sincronizzazione con il BOOX Picco resta sperimentale e richiede un firmware compatibile. Le prove sul dispositivo fisico sono ancora da completare.
+
 ## 1.6.0-rc.9 — 2026-12-13
 
 - Su **Android** puoi associare un **BOOX Picco** via Bluetooth LE dalle impostazioni del selettore e scegliere la scheda da sincronizzare.
