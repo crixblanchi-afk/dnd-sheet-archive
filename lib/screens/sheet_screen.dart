@@ -16,6 +16,7 @@ import '../widgets/daggerheart_vertical_sheet_view.dart';
 import '../widgets/dice_roller_overlay.dart';
 import '../widgets/fullscreen_io.dart'
     if (dart.library.js_interop) '../widgets/fullscreen_web.dart';
+import '../widgets/picco_sheet_view.dart';
 import '../widgets/scrollable_sheet_view.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/sheet_pager.dart';
@@ -199,12 +200,17 @@ class _SheetScreenState extends State<SheetScreen> {
     final viewPreferences = SheetViewPreferenceScope.maybeOf(context);
     _viewPreferences = viewPreferences;
     _speed = viewPreferences?.speed ?? _speed;
-    if (viewPreferences != null && _viewMode != viewPreferences.mode) {
-      if (_initializedViewMode && viewPreferences.mode == SheetViewMode.pages) {
+    final preferred = viewPreferences?.mode;
+    // Picco usa la scheda D&D. Non sovrascrivere la preferenza aprendo Daggerheart.
+    final mode = _isDaggerheart && preferred == SheetViewMode.picco
+        ? SheetViewMode.verticalPages
+        : preferred;
+    if (mode != null && _viewMode != mode) {
+      if (_initializedViewMode && mode == SheetViewMode.pages) {
         _pageController.dispose();
         _pageController = PageController(initialPage: _pageIndex);
       }
-      _viewMode = viewPreferences.mode;
+      _viewMode = mode;
     }
     _initializedViewMode = true;
     if (!_viewMode.isVertical) {
@@ -442,15 +448,17 @@ class _SheetScreenState extends State<SheetScreen> {
         SheetViewMode.scroll => Icons.view_day_outlined,
         SheetViewMode.vertical => Icons.smartphone_outlined,
         SheetViewMode.verticalPages => Icons.view_week_outlined,
+        SheetViewMode.picco => Icons.auto_stories_outlined,
       }),
       onSelected: _setViewMode,
       itemBuilder: (_) => [
         for (final mode in SheetViewMode.values)
-          CheckedPopupMenuItem(
-            value: mode,
-            checked: _viewMode == mode,
-            child: Text(mode.label),
-          ),
+          if (!_isDaggerheart || mode != SheetViewMode.picco)
+            CheckedPopupMenuItem(
+              value: mode,
+              checked: _viewMode == mode,
+              child: Text(mode.label),
+            ),
       ],
     ),
   );
@@ -503,6 +511,9 @@ class _SheetScreenState extends State<SheetScreen> {
   }
 
   Widget _buildVerticalBody(bool compactLayout) {
+    if (_viewMode == SheetViewMode.picco) {
+      return PiccoSheetView(controller: _sheetController, speed: _speed);
+    }
     if (!_isDaggerheart) {
       return VerticalSheetView(
         paged: _viewMode == SheetViewMode.verticalPages,
@@ -589,7 +600,8 @@ class _SheetScreenState extends State<SheetScreen> {
                                 _cardsToggleButton(),
                               ],
                               if (_viewMode == SheetViewMode.pages ||
-                                  _viewMode == SheetViewMode.verticalPages)
+                                  _viewMode == SheetViewMode.verticalPages ||
+                                  _viewMode == SheetViewMode.picco)
                                 _speedButton(),
                               Material(
                                 shape: const CircleBorder(),
@@ -636,16 +648,17 @@ class _SheetScreenState extends State<SheetScreen> {
                     ],
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: compactLayout ? 240 : constraints.maxHeight,
-                  child: Offstage(
-                    offstage: compactLayout,
-                    child: DiceRollerOverlay(showDualityRoll: _isDaggerheart),
+                if (_viewMode != SheetViewMode.picco)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: compactLayout ? 240 : constraints.maxHeight,
+                    child: Offstage(
+                      offstage: compactLayout,
+                      child: DiceRollerOverlay(showDualityRoll: _isDaggerheart),
+                    ),
                   ),
-                ),
                 if (_viewMode == SheetViewMode.pages && !compactLayout)
                   Positioned(
                     right: 16,

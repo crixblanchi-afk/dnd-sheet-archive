@@ -43,6 +43,12 @@ void main() {
     addTearDown(paged.dispose);
     expect(paged.mode, SheetViewMode.pages);
     expect(paged.speed, PageSpeed.slow);
+
+    await preferences.setMode(SheetViewMode.picco);
+    final picco = await SheetViewPreferences.open(database);
+    addTearDown(picco.dispose);
+    expect(picco.mode, SheetViewMode.picco);
+    expect(picco.speed, PageSpeed.slow);
   });
 
   test('unknown saved view mode falls back to pages', () async {

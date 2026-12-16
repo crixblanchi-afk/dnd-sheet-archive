@@ -434,6 +434,22 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('dh-scroll-cards-toggle')));
       await tester.pumpAndSettle();
+      await viewPrefs.setMode(SheetViewMode.picco);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<DaggerheartVerticalSheetView>(
+              find.byType(DaggerheartVerticalSheetView),
+            )
+            .paged,
+        isTrue,
+      );
+      expect(viewPrefs.mode, SheetViewMode.picco);
+      await tester.tap(find.byTooltip('Visualizzazione scheda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Picco'), findsNothing);
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
       await viewPrefs.setMode(SheetViewMode.verticalPages);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Card'));

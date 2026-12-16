@@ -6,9 +6,11 @@ enum SheetViewMode {
   pages('A pagine'),
   scroll('A scorrimento'),
   vertical('Verticale'),
-  verticalPages('Verticale a pagine');
+  verticalPages('Verticale a pagine'),
+  picco('Picco');
 
-  bool get isVertical => this == vertical || this == verticalPages;
+  bool get isVertical =>
+      this == vertical || this == verticalPages || this == picco;
 
   const SheetViewMode(this.label);
 
