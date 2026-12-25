@@ -9,7 +9,7 @@ import 'package:dnd_sheet_archive/screens/sheet_screen.dart';
 import 'package:dnd_sheet_archive/sync/archive_sync_tracker.dart';
 import 'package:dnd_sheet_archive/sync/google_drive_sync_service.dart';
 import 'package:dnd_sheet_archive/theme/sheet_palette.dart';
-import 'package:dnd_sheet_archive/widgets/picco_sheet_view.dart';
+import 'package:dnd_sheet_archive/widgets/compact_sheet_view.dart';
 import 'package:dnd_sheet_archive/widgets/sheet_page.dart';
 import 'package:dnd_sheet_archive/widgets/vertical_sheet_view.dart';
 import 'package:flutter/material.dart';
@@ -415,14 +415,14 @@ void main() {
     await tester.tap(find.byTooltip('Visualizzazione scheda'));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<SheetViewMode>, 'Picco'),
+      find.widgetWithText(CheckedPopupMenuItem<SheetViewMode>, 'Compatta'),
     );
     await tester.pumpAndSettle();
-    expect(preferences.mode, SheetViewMode.picco);
-    expect(find.byType(PiccoSheetView), findsOneWidget);
+    expect(preferences.mode, SheetViewMode.compact);
+    expect(find.byType(CompactSheetView), findsOneWidget);
     expect(find.byTooltip('Apri lanciadadi'), findsOneWidget);
     expect(find.text('17'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('picco-AC')));
+    await tester.tap(find.byKey(const ValueKey('compact-AC')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '19');
     await tester.tap(find.text('Salva'));

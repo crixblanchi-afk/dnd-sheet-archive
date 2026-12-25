@@ -11,12 +11,12 @@ import '../models/game_system.dart';
 import '../models/sheet_document.dart';
 import '../sync/google_drive_sync_service.dart';
 import '../theme/sheet_palette.dart';
+import '../widgets/compact_sheet_view.dart';
 import '../widgets/daggerheart_cards_page.dart';
 import '../widgets/daggerheart_vertical_sheet_view.dart';
 import '../widgets/dice_roller_overlay.dart';
 import '../widgets/fullscreen_io.dart'
     if (dart.library.js_interop) '../widgets/fullscreen_web.dart';
-import '../widgets/picco_sheet_view.dart';
 import '../widgets/scrollable_sheet_view.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/sheet_pager.dart';
@@ -201,8 +201,8 @@ class _SheetScreenState extends State<SheetScreen> {
     _viewPreferences = viewPreferences;
     _speed = viewPreferences?.speed ?? _speed;
     final preferred = viewPreferences?.mode;
-    // Picco usa la scheda D&D. Non sovrascrivere la preferenza aprendo Daggerheart.
-    final mode = _isDaggerheart && preferred == SheetViewMode.picco
+    // Aprire Daggerheart conserva la preferenza per la vista compatta di D&D.
+    final mode = _isDaggerheart && preferred == SheetViewMode.compact
         ? SheetViewMode.verticalPages
         : preferred;
     if (mode != null && _viewMode != mode) {
@@ -448,12 +448,12 @@ class _SheetScreenState extends State<SheetScreen> {
         SheetViewMode.scroll => Icons.view_day_outlined,
         SheetViewMode.vertical => Icons.smartphone_outlined,
         SheetViewMode.verticalPages => Icons.view_week_outlined,
-        SheetViewMode.picco => Icons.auto_stories_outlined,
+        SheetViewMode.compact => Icons.auto_stories_outlined,
       }),
       onSelected: _setViewMode,
       itemBuilder: (_) => [
         for (final mode in SheetViewMode.values)
-          if (!_isDaggerheart || mode != SheetViewMode.picco)
+          if (!_isDaggerheart || mode != SheetViewMode.compact)
             CheckedPopupMenuItem(
               value: mode,
               checked: _viewMode == mode,
@@ -511,8 +511,8 @@ class _SheetScreenState extends State<SheetScreen> {
   }
 
   Widget _buildVerticalBody(bool compactLayout) {
-    if (_viewMode == SheetViewMode.picco) {
-      return PiccoSheetView(controller: _sheetController, speed: _speed);
+    if (_viewMode == SheetViewMode.compact) {
+      return CompactSheetView(controller: _sheetController, speed: _speed);
     }
     if (!_isDaggerheart) {
       return VerticalSheetView(
@@ -601,7 +601,7 @@ class _SheetScreenState extends State<SheetScreen> {
                               ],
                               if (_viewMode == SheetViewMode.pages ||
                                   _viewMode == SheetViewMode.verticalPages ||
-                                  _viewMode == SheetViewMode.picco)
+                                  _viewMode == SheetViewMode.compact)
                                 _speedButton(),
                               Material(
                                 shape: const CircleBorder(),
@@ -648,7 +648,7 @@ class _SheetScreenState extends State<SheetScreen> {
                     ],
                   ),
                 ),
-                if (_viewMode != SheetViewMode.picco)
+                if (_viewMode != SheetViewMode.compact)
                   Positioned(
                     left: 0,
                     right: 0,

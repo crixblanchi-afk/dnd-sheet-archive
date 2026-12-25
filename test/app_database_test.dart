@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import 'package:dnd_sheet_archive/data/app_database_errors.dart';
-import 'package:dnd_sheet_archive/data/app_database_io.dart';
+import 'package:dnd_sheet_archive/data/app_database.dart';
 import 'package:dnd_sheet_archive/data/local_archive_sync_store.dart';
 import 'package:dnd_sheet_archive/data/sembast_character_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +25,28 @@ void main() {
   tearDown(() async {
     await releaseDesktopArchiveLocks();
     await root.delete(recursive: true);
+  });
+
+  test('la pulizia dei dati del lettore conserva schede e versioni', () async {
+    final db = await databaseFactoryMemory.openDatabase('reader-cleanup.db');
+    addTearDown(db.close);
+    const obsolete = ['picco_local', 'picco_last_v1', 'picco_receipts_v1'];
+    const retained = ['characters', 'versions', 'sync_tombstones'];
+    for (final name in [...obsolete, ...retained]) {
+      await stringMapStoreFactory.store(name).record('id').put(db, {
+        'name': name,
+      });
+    }
+    await removeObsoleteReaderData(db);
+    await removeObsoleteReaderData(db);
+    for (final name in obsolete) {
+      expect(await stringMapStoreFactory.store(name).count(db), 0);
+    }
+    for (final name in retained) {
+      expect(await stringMapStoreFactory.store(name).record('id').get(db), {
+        'name': name,
+      });
+    }
   });
 
   test('l\'archivio lasciato in Documenti viene spostato', () async {

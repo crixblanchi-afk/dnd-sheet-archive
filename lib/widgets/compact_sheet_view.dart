@@ -6,15 +6,15 @@ import '../models/sheet_field.dart';
 import '../models/vertical_sheet_schema.dart';
 import '../theme/sheet_palette.dart';
 import 'comment_dialog.dart';
+import 'compact_sheet_icon.dart';
 import 'dice_roller_overlay.dart';
 import 'inline_markdown.dart';
-import 'picco_icon.dart';
 import 'sheet_pager.dart';
 import 'vertical_sheet_view.dart' show FramedImageField;
 
-/// Native counterpart of tools/picco/dnd.js, bound directly to the open sheet.
-class PiccoSheetView extends StatefulWidget {
-  const PiccoSheetView({
+/// Scheda D&D in nove sezioni con indice e lanciadadi nella barra inferiore.
+class CompactSheetView extends StatefulWidget {
+  const CompactSheetView({
     super.key,
     required this.controller,
     required this.speed,
@@ -23,26 +23,26 @@ class PiccoSheetView extends StatefulWidget {
   final PageSpeed speed;
 
   @override
-  State<PiccoSheetView> createState() => _PiccoSheetViewState();
+  State<CompactSheetView> createState() => _CompactSheetViewState();
 }
 
 enum _Section {
-  character('Personaggio', PiccoIcon.crest),
-  skills('Abilità', PiccoIcon.skills),
-  attacks('Attacchi', PiccoIcon.sword),
-  magic('Magia', PiccoIcon.book),
-  inventory('Inventario', PiccoIcon.bag),
-  features('Privilegi', PiccoIcon.star),
-  identity('Identità', PiccoIcon.person),
-  personality('Personalità', PiccoIcon.mask),
-  story('Storia', PiccoIcon.map);
+  character('Personaggio', CompactSheetIcon.crest),
+  skills('Abilità', CompactSheetIcon.skills),
+  attacks('Attacchi', CompactSheetIcon.sword),
+  magic('Magia', CompactSheetIcon.book),
+  inventory('Inventario', CompactSheetIcon.bag),
+  features('Privilegi', CompactSheetIcon.star),
+  identity('Identità', CompactSheetIcon.person),
+  personality('Personalità', CompactSheetIcon.mask),
+  story('Storia', CompactSheetIcon.map);
 
   const _Section(this.label, this.icon);
   final String label;
-  final PiccoIcon icon;
+  final CompactSheetIcon icon;
 }
 
-class _PiccoSheetViewState extends State<PiccoSheetView> {
+class _CompactSheetViewState extends State<CompactSheetView> {
   final _pages = PageController(keepPage: false);
   _Section _section = _Section.character;
   bool _indexOpen = false;
@@ -50,9 +50,8 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
   SheetController get _sheet => widget.controller;
   SheetPalette get _palette => SheetPalette.of(context);
   Color get _ink => _palette.ink;
-  Color get _paper => _palette.paper == Colors.white && !_palette.isEink
-      ? const Color(0xfffaf9f2)
-      : _palette.paper;
+  Color get _paper =>
+      _palette.paper == Colors.white ? const Color(0xfffaf9f2) : _palette.paper;
   static const _scroll = BorderRadius.only(
     topLeft: Radius.circular(15),
     bottomRight: Radius.circular(15),
@@ -220,7 +219,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
         child: IconButton(
           tooltip: 'Apri lanciadadi',
           onPressed: openDice,
-          icon: PiccoIcon.d20.draw(_ink, size: 30),
+          icon: CompactSheetIcon.d20.draw(_ink, size: 30),
         ),
       ),
       Expanded(
@@ -298,20 +297,25 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
           _note(
             'AttacksSpellcasting',
             'Note su attacchi e incantesimi',
-            PiccoIcon.sword,
+            CompactSheetIcon.sword,
             (height - 344).clamp(155, 480),
           ),
         ],
         _Section.magic => _magic(verticalSpellLevels[_level]),
         _Section.inventory => [
-          _note('Equipment', 'Equipaggiamento', PiccoIcon.bag, height * .55),
+          _note(
+            'Equipment',
+            'Equipaggiamento',
+            CompactSheetIcon.bag,
+            height * .55,
+          ),
           _frame(
             Column(
               children: [
                 _note(
                   'Treasure',
                   'Tesoro',
-                  PiccoIcon.star,
+                  CompactSheetIcon.star,
                   (height * .45 - 74).clamp(126, 350),
                   framed: false,
                 ),
@@ -328,19 +332,19 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
           _note(
             'Features and Traits',
             'Privilegi e tratti',
-            PiccoIcon.star,
+            CompactSheetIcon.star,
             height * .32,
           ),
           _note(
             'Feat+Traits',
             'Altri privilegi e tratti',
-            PiccoIcon.crest,
+            CompactSheetIcon.crest,
             height * .32,
           ),
           _note(
             'ProficienciesLang',
             'Competenze e linguaggi',
-            PiccoIcon.book,
+            CompactSheetIcon.book,
             height * .32,
           ),
         ],
@@ -363,17 +367,17 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
               f.field,
               f.label,
               const [
-                PiccoIcon.person,
-                PiccoIcon.star,
-                PiccoIcon.heart,
-                PiccoIcon.mask,
+                CompactSheetIcon.person,
+                CompactSheetIcon.star,
+                CompactSheetIcon.heart,
+                CompactSheetIcon.mask,
               ][i],
               height * .235,
             ),
         ],
         _Section.story => [
           _field('CharacterName 2', 'Nome sulla seconda pagina'),
-          _note('Backstory', 'Storia', PiccoIcon.map, height * .32),
+          _note('Backstory', 'Storia', CompactSheetIcon.map, height * .32),
           _field('FactionName', 'Fazione'),
           FramedImageField(
             fieldName: 'FactionSymbolImage',
@@ -385,14 +389,14 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
           _note(
             'Allies',
             'Alleati e organizzazioni',
-            PiccoIcon.person,
+            CompactSheetIcon.person,
             height * .22,
           ),
         ],
       };
       return SingleChildScrollView(
         key: PageStorageKey(
-          'picco-${section.name}-${section == _Section.magic ? _level : 0}',
+          'compact-${section.name}-${section == _Section.magic ? _level : 0}',
         ),
         primary: false,
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -473,7 +477,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
       button: true,
       label: label,
       child: InkWell(
-        key: ValueKey('picco-$key'),
+        key: ValueKey('compact-$key'),
         onTap: toggle == null
             ? () => _edit(key, label, multiline)
             : _sheet.locked
@@ -610,7 +614,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
         value: state == SheetCheckboxValue.expertise ? 'Maestria' : null,
         child: Center(
           child: spell
-              ? PiccoIcon.star.draw(_ink, size: 19, filled: active)
+              ? CompactSheetIcon.star.draw(_ink, size: 19, filled: active)
               : Icon(
                   switch (state) {
                     SheetCheckboxValue.unchecked => Icons.circle_outlined,
@@ -683,11 +687,11 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
 
   Widget _crest() => Row(
     children: [
-      PiccoIcon.crest.draw(_ink, size: 34),
+      CompactSheetIcon.crest.draw(_ink, size: 34),
       Expanded(
         child: _field('CharacterName', 'Nome', caption: false, size: 34),
       ),
-      PiccoIcon.crest.draw(_ink, size: 34),
+      CompactSheetIcon.crest.draw(_ink, size: 34),
     ],
   );
 
@@ -914,6 +918,8 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
     );
   }
 
+  // Le chiavi di gittata e munizioni sono condivise con le schede e i
+  // commenti salvati nelle versioni precedenti, anche nei backup su Drive.
   Widget _attack(VerticalAttackDef attack, int n) {
     Widget item(
       String key,
@@ -928,7 +934,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
           IntrinsicHeight(
             child: Row(
               children: [
-                PiccoIcon.sword.draw(_ink),
+                CompactSheetIcon.sword.draw(_ink),
                 Expanded(
                   flex: 4,
                   child: item(
@@ -964,7 +970,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
     );
   }
 
-  Widget _heading(String label, PiccoIcon icon, {bool center = false}) =>
+  Widget _heading(String label, CompactSheetIcon icon, {bool center = false}) =>
       LayoutBuilder(
         builder: (_, bounds) => Row(
           spacing: 8,
@@ -985,7 +991,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
   Widget _note(
     String key,
     String label,
-    PiccoIcon icon,
+    CompactSheetIcon icon,
     double height, {
     bool framed = true,
   }) {
@@ -1037,7 +1043,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
         button: true,
         label: other.title,
         child: InkWell(
-          key: ValueKey('picco-level-${other.level}'),
+          key: ValueKey('compact-level-${other.level}'),
           onTap: () => setState(() => _level = other.level),
           child: Stack(
             alignment: Alignment.center,
@@ -1159,7 +1165,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
         _level == 0
             ? 'Trucchetti   ${filled.length} / ${level.spells.length}'
             : 'Preparati   $prepared / ${filled.length}',
-        PiccoIcon.book,
+        CompactSheetIcon.book,
         center: true,
       ),
       ...grid(filled, 2),
@@ -1172,7 +1178,7 @@ class _PiccoSheetViewState extends State<PiccoSheetView> {
           children: [
             SizedBox(width: 42, child: _line()),
             for (final size in [11.0, 18.0, 11.0])
-              PiccoIcon.star.draw(_ink, size: size, filled: size == 18),
+              CompactSheetIcon.star.draw(_ink, size: size, filled: size == 18),
             SizedBox(width: 42, child: _line()),
           ],
         ),

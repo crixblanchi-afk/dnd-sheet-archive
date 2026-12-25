@@ -17,7 +17,7 @@ stesso snapshot invece di crearne uno nuovo; passata la finestra si riparte con
 una versione nuova.
 
 Il pulsante **Visualizzazione scheda**, in alto, permette di scegliere **A pagine**,
-**A scorrimento**, **Verticale**, **Verticale a pagine** e, per D&D, **Picco**.
+**A scorrimento**, **Verticale**, **Verticale a pagine** e, per D&D, **Compatta**.
 La scelta viene ricordata sul dispositivo. La
 vista a pagine usa tutto lo spazio disponibile, senza zoom né barra inferiore:
 uno swipe orizzontale gira il foglio. La vista a scorrimento mostra i tre fogli
@@ -30,22 +30,22 @@ o scorri lateralmente. In entrambe le viste verticali, tieni premuto il titolo
 nella barra per disattivare o riattivare la sezione. La scelta vale finché
 la scheda resta aperta e conserva tutti i dati.
 
-**Picco** riprende le nove sezioni del lettore e usa gli stessi dati delle
-altre viste. Tocca il titolo in basso per aprire l’indice, scorri lateralmente
+La vista **Compatta** raggruppa i campi di D&D in nove sezioni.
+In **Attacchi** puoi indicare anche gittata e munizioni.
+Tocca il titolo in basso per aprire l’indice, scorri lateralmente
 per cambiare sezione o usa le frecce. In **Magia** le frecce passano anche
 dai livelli compilati. Tocca **T** per i trucchetti o un numero per il livello.
 Tocca un campo per aprirlo. Tieni premuto un campo o una casella per
 aggiungere, modificare o rimuovere un commento. Un puntino segnala i commenti
 presenti, che puoi leggere anche a scheda bloccata. Il d20 apre i
 dadi nella barra inferiore. Ogni risultato resta visibile per 20 secondi e
-i tiri ancora visibili si sommano. Se hai scelto Picco, le schede Daggerheart
+i tiri ancora visibili si sommano. Se hai scelto **Compatta**, le schede Daggerheart
 si aprono in **Verticale a pagine**.
 
 Nelle modalità a pagine, il tachimetro imposta la velocità di transizione
 da istantanea a lenta. Con **Istantanea** il foglio resta fermo durante lo
 swipe e cambia al rilascio, senza fotogrammi intermedi. La preferenza resta
-sul dispositivo. Il menu **Aspetto**
-include **E-Ink** e **E-Ink a colori**. Il pulsante **Schermo intero** nasconde
+sul dispositivo. Il pulsante **Schermo intero** nasconde
 le barre di sistema fino alla disattivazione o alla chiusura della scheda.
 
 In Daggerheart, tocca **HOPE** nelle viste verticali per leggere l’abilità
@@ -93,7 +93,9 @@ Il menu della singola scheda offre **Esporta PDF** per esportarla direttamente.
 Su desktop e Android si sceglie dove salvare; sul Web parte il download.
 
 Il menu **Aspetto**, disponibile nell'elenco e nella scheda, permette di scegliere
-**Chiaro**, **Scuro** o **Sistema**. La scelta viene ricordata sul dispositivo.
+**Chiaro**, **Scuro**, **Chiaro colorato**, **Scuro colorato** o **Sistema**.
+Le varianti colorate evidenziano il grassetto e il corsivo nei campi della
+scheda. La scelta viene ricordata sul dispositivo.
 Il tema scuro adatta anche la carta, le cornici, le etichette, i campi e gli
 indicatori della scheda: ritratto e simbolo mantengono i colori originali. La
 versione scura dell'artwork è un asset a parte, generato in anticipo da
@@ -101,104 +103,6 @@ versione scura dell'artwork è un asset a parte, generato in anticipo da
 ogni fotogramma costava due passaggi fuori schermo per pagina. Se cambiano la
 palette scura o le pagine di partenza, i PNG vanno rigenerati con quello
 script.
-
-## BOOX Picco via Bluetooth LE (sperimentale)
-
-Servono Android e la patch privata CrossPoint. Prima di migrare sincronizza
-con la versione precedente e conserva entrambe le copie SD.
-Elimina il vecchio file di accesso `/picco.txt` dopo l’ultimo scambio.
-Per la prima prova usa una scheda fittizia. L’abbinamento non richiede una rete o un cavo.
-
-1. Sul Picco apri **File Transfer → D&D / Daggerheart → Sync Bluetooth**.
-2. In **Impostazioni** del selettore Android scegli la scheda. Abilita
-   **Consenti modifiche dal Picco** per lo scambio bidirezionale.
-   Tocca **Associa via Bluetooth**. Autorizza i dispositivi nelle vicinanze
-   (posizione fino ad Android 11). Inserisci il PIN entro 90 secondi.
-3. Conferma solo se il secondo codice, preceduto da #, coincide sui due
-   schermi. Per rivederlo tocca **Sync Bluetooth**. Se una vecchia associazione
-   impedisce il collegamento, dimentica il Picco nelle impostazioni Android e
-   ripeti l’abbinamento. Il lettore riconosce un telefono alla volta.
-4. Con il selettore aperto Android tenta la riconnessione automatica.
-   Il lettore verifica le modifiche dopo sette secondi di inattività.
-   Durante la modifica classica sul telefono lo scambio viene sospeso.
-   Puoi chiudere l’app e giocare sul Picco. Per riprendere la sincronizzazione
-   riapri il selettore e lascia aperta la scheda sul Picco.
-   L’asterisco indica modifiche in attesa.
-
-La patch gestisce un personaggio alla volta. D&D include i tre fogli,
-i commenti e due miniature monocromatiche. Il collegamento GATT usa
-autenticazione e cifratura Bluetooth. I file SD sono in chiaro.
-Disattivare la sincronizzazione lascia intatti i file e l’abbinamento di sistema.
-Il voltapagina Bluetooth è sospeso durante l’uso della scheda.
-
-Sfoglia con le frecce o un gesto laterale. Il tasto centrale apre l’indice.
-Tocca un campo per scrivere, tieni premuta una vocale e tocca l’accento.
-Per i testi lunghi apri la lettura e usa **Aa** per modificare. Oltre 4096
-byte UTF-8 il testo è consultabile. La risposta completa deve rientrare
-in 96 KiB. Sincronizza prima di superare 128 modifiche o 23 KiB in coda.
-I dati restano sulla SD dopo la revoca. Non usare il vecchio firmware
-con file SD del nuovo formato. In Daggerheart sono disponibili PF segnati,
-Stress, Hope e armatura usata. Le schede bloccate restano in sola lettura.
-
-In **Attacchi** ogni riga mostra nome e bonus sopra, danni e tipo, gittata e
-munizioni sotto. Tocca un valore per vedere il nome del campo nell’editor.
-Gittata e munizioni sono campi aggiuntivi dell’archivio, assenti nel PDF. **Note su attacchi e incantesimi** è lo
-stesso campo di testo libero sotto le tre righe nella prima pagina del PDF.
-Con versioni dell’app prive dei sei campi aggiuntivi, il Picco li conserva
-sulla SD fino alla prima sincronizzazione in scrittura con l’app aggiornata.
-
-Ogni invio conserva un identificativo fino alla conferma. Se cambiano risorse
-diverse, i valori vengono uniti. Se cambia la stessa risorsa il lettore chiede
-quale valore conservare. Tocca due volte la scelta per confermarla. Se manca
-una risorsa, ripristina sul telefono anche il relativo limite prima di
-riprovare. **Annulla ultimo invio dal Picco** ripristina i campi interessati
-solo se le rispettive revisioni sono ancora quelle dell’invio.
-
-Prima di cambiare personaggio verifica che il Picco non mostri l’asterisco.
-Archivia insieme `/.picco-a.json` e `/.picco-b.json` fuori dalla SD prima di
-associare una nuova scheda. Se la verifica di scrittura fallisce, esci e
-riapri la schermata per rileggere i file. Prima di recuperare una copia
-precedente conserva entrambi i file. Il recupero può perdere l’ultima modifica.
-
-### Prove locali
-
-Apri `tools/picco/index.html` in Chromium per simulare telefono e lettore
-con dati fittizi. La prova nel browser usa la memoria locale del profilo.
-La scelta di sommare le variazioni è disponibile solo nella simulazione.
-
-Sul Picco e nel simulatore, l’icona del **d20** permette di tirare d4, d6, d8, d10,
-d12, d20 e d100. In Daggerheart, **Dualità** tira insieme i due d12 di
-Speranza e Paura. Il selettore sostituisce la barra di navigazione. Tocca
-più dadi per sommarli, fino a 12. Ogni risultato scade dopo 20 secondi.
-Tocca × per chiudere la barra o un risultato per azzerare i tiri. I tiri
-restano locali e non modificano la scheda.
-
-Nel simulatore D&D, sfoglia le pagine in orizzontale con un gesto o con
-← e →. **☰** apre l’indice. Tocca un campo per scrivere con la tastiera
-a schermo e un cerchio per cambiare la spunta. Tieni premuta una vocale
-per mostrare gli accenti. Rilascia sul tasto per la variante principale
-oppure sulla lettera desiderata. Tocca due volte ⇧ per bloccare le maiuscole.
-Le modifiche all’esempio
-restano nella cronologia locale. Solo PF, PF temporanei e slot dei primi
-due livelli si sincronizzano con la scheda classica simulata.
-
-Con **Apri JSON** puoi modificare una copia temporanea di una scheda o
-di un archivio. Usa **Scarica copia** prima di uscire. Le schede bloccate
-restano in sola lettura. Il prototipo completo gira nel browser e non
-cambia il firmware del Picco.
-
-Dopo una modifica a `vertical_sheet_schema.dart`, rigenera lo schema con
-`dart tools/picco/generate_schema.dart` dalla radice del progetto.
-Per eseguire i test usa `node --test tools/picco/*.test.js` e
-`flutter test test/picco_test.dart`.
-
-Per la prova tra l’attività C++ e il codice Flutter, prepara la patch
-privata nella cartella accanto al progetto. Con Flutter e un compilatore C++20
-nel PATH esegui `./tools/picco/bridge.sh`. Lo script accetta anche tre
-percorsi opzionali, in ordine, per il repository della patch, la cartella
-CrossPoint con la patch applicata e i sorgenti di ArduinoJson 7.4.2.
-Usa un database in memoria, un canale simulato e una SD simulata. Verifica
-il recupero dopo la perdita di una conferma e la risoluzione di un conflitto.
 
 ## Sincronizzazione Google Drive
 

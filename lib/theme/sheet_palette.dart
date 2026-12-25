@@ -17,13 +17,11 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
     required this.accent,
     required this.comment,
     required this.expertise,
-    this.isEink = false,
     this.bold,
     this.italic,
     this.boldItalic,
   });
 
-  final bool isEink;
   final Color workspace;
   final Color paper;
   final Color ink;
@@ -31,42 +29,15 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
   final Color accent;
   final Color comment;
   final Color expertise;
-  // La maestria deve restare distinguibile anche senza colore.
-  IconData get expertiseIcon => expertise == text ? Icons.star : Icons.circle;
 
   /// Colori del testo formattato nei campi; `null` lascia quello normale.
   final Color? bold;
   final Color? italic;
   final Color? boldItalic;
 
-  // Grigi opachi per evitare che i pannelli annidati si scuriscano a ogni livello.
-  Color shadedField({required bool isDark}) => isEink
-      ? const Color(0xffcccccc)
-      : ink.withValues(alpha: isDark ? .14 : .10);
+  Color shadedField({required bool isDark}) =>
+      ink.withValues(alpha: isDark ? .14 : .10);
 
-  static const eink = SheetPalette(
-    isEink: true,
-    workspace: Colors.white,
-    paper: Colors.white,
-    ink: Colors.black,
-    text: Colors.black,
-    accent: Colors.black,
-    comment: Colors.black,
-    expertise: Colors.black,
-  );
-  static const einkColor = SheetPalette(
-    isEink: true,
-    workspace: Colors.white,
-    paper: Colors.white,
-    ink: Colors.black,
-    text: Colors.black,
-    accent: Color(0xff003d91),
-    comment: Color(0xffa00000),
-    expertise: Color(0xff00602a),
-    bold: Color(0xffa00000),
-    italic: Color(0xff003d91),
-    boldItalic: Color(0xff00602a),
-  );
   static const light = SheetPalette(
     workspace: Color(0xffdedbd2),
     paper: Colors.white,
@@ -132,7 +103,6 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
 
   @override
   SheetPalette copyWith({
-    bool? isEink,
     Color? workspace,
     Color? paper,
     Color? ink,
@@ -144,7 +114,6 @@ class SheetPalette extends ThemeExtension<SheetPalette> {
     Color? italic,
     Color? boldItalic,
   }) => SheetPalette(
-    isEink: isEink ?? this.isEink,
     workspace: workspace ?? this.workspace,
     paper: paper ?? this.paper,
     ink: ink ?? this.ink,
@@ -226,10 +195,6 @@ class SheetArtwork extends StatelessWidget {
           lightAsset: lightAsset,
           darkAsset: darkAsset,
         ),
-        // Sui PNG opachi intensifica i grigi chiari senza tingere la carta
-        // bianca. Il filtro è limitato allo sfondo, esclusi campi e ritratti.
-        color: palette.isEink ? const Color(0x80555555) : null,
-        colorBlendMode: palette.isEink ? BlendMode.colorBurn : null,
         fit: BoxFit.fill,
         filterQuality: FilterQuality.medium,
       ),

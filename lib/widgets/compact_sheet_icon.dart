@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:path_parsing/path_parsing.dart';
 
-// Same 24-unit drawings as the reader in tools/picco/dnd.js.
-enum PiccoIcon {
+enum CompactSheetIcon {
   person('M7 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M3 22a9 7 0 0 1 18 0'),
   heart('M12 21 4 13C-3 5 7 0 12 7 17 0 27 5 20 13Z M3 12h5l2-3 3 6 2-3h6'),
   crest('M12 2 21 7v10l-9 5-9-5V7Z M3 7l9 15 9-15ZM3 17l9-15 9 15Z'),
@@ -17,9 +16,9 @@ enum PiccoIcon {
     'M12 1 22 6.5V17.5L12 23 2 17.5V6.5Z M12 6 18 16H6Z M12 1V6 M2 6.5 12 6 22 6.5 18 16 22 17.5 M18 16 12 23 6 16 2 17.5 M6 16 2 6.5',
   );
 
-  const PiccoIcon(this._data);
+  const CompactSheetIcon(this._data);
   final String _data;
-  static final _paths = <PiccoIcon, Path>{};
+  static final _paths = <CompactSheetIcon, Path>{};
   Widget draw(Color color, {double size = 24, bool filled = false}) =>
       CustomPaint(
         size: Size.square(size),

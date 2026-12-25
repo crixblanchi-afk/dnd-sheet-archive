@@ -70,9 +70,7 @@ class _CheckboxOverlayState extends State<CheckboxOverlay> {
         children: [
           if (_value != SheetCheckboxValue.unchecked)
             Icon(
-              _value == SheetCheckboxValue.expertise
-                  ? SheetPalette.of(context).expertiseIcon
-                  : Icons.circle,
+              Icons.circle,
               color: _value == SheetCheckboxValue.expertise
                   ? SheetPalette.of(context).expertise
                   : SheetPalette.of(context).text,

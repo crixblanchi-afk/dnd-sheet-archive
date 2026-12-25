@@ -157,16 +157,6 @@ class SembastCharacterRepository extends CharacterRepository {
   Future<void> deleteCharacter(String id) async {
     await database.transaction((transaction) async {
       await _characters.record(id).delete(transaction);
-      await stringMapStoreFactory
-          .store('picco_last_v1')
-          .record(id)
-          .delete(transaction);
-      await stringMapStoreFactory
-          .store('picco_receipts_v1')
-          .delete(
-            transaction,
-            finder: Finder(filter: Filter.equals('characterId', id)),
-          );
       await _versions.delete(
         transaction,
         finder: Finder(filter: Filter.equals('characterId', id)),

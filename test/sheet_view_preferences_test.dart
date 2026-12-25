@@ -44,11 +44,21 @@ void main() {
     expect(paged.mode, SheetViewMode.pages);
     expect(paged.speed, PageSpeed.slow);
 
-    await preferences.setMode(SheetViewMode.picco);
-    final picco = await SheetViewPreferences.open(database);
-    addTearDown(picco.dispose);
-    expect(picco.mode, SheetViewMode.picco);
-    expect(picco.speed, PageSpeed.slow);
+    await preferences.setMode(SheetViewMode.compact);
+    final compact = await SheetViewPreferences.open(database);
+    addTearDown(compact.dispose);
+    expect(compact.mode, SheetViewMode.compact);
+    expect(compact.speed, PageSpeed.slow);
+  });
+
+  test('restores the compact view under its previous name', () async {
+    final database = await databaseFactoryMemory.openDatabase('legacy-view.db');
+    addTearDown(database.close);
+    final store = StoreRef<String, String>('app_preferences');
+    await store.record('sheet_view_mode').put(database, 'picco');
+    final preferences = await SheetViewPreferences.open(database);
+    addTearDown(preferences.dispose);
+    expect(preferences.mode, SheetViewMode.compact);
   });
 
   test('unknown saved view mode falls back to pages', () async {

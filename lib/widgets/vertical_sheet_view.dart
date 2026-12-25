@@ -995,7 +995,7 @@ class _SkillsSection extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(palette.expertiseIcon, size: 10, color: palette.expertise),
+          Icon(Icons.circle, size: 10, color: palette.expertise),
           const SizedBox(width: 4),
           Text(
             'Maestria',
@@ -2080,13 +2080,13 @@ class _SheetCheckboxState extends State<_SheetCheckbox> {
                 child: _value == SheetCheckboxValue.unchecked
                     ? null
                     : Center(
-                        child: _value == SheetCheckboxValue.expertise
-                            ? Icon(
-                                palette.expertiseIcon,
-                                size: 12,
-                                color: palette.expertise,
-                              )
-                            : Icon(Icons.circle, size: 12, color: palette.text),
+                        child: Icon(
+                          Icons.circle,
+                          size: 12,
+                          color: _value == SheetCheckboxValue.expertise
+                              ? palette.expertise
+                              : palette.text,
+                        ),
                       ),
               ),
               Positioned(

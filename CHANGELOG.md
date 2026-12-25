@@ -1,5 +1,15 @@
 # Changelog
 
+## Modifiche non ancora rilasciate
+
+- Rimossa la sincronizzazione sperimentale con BOOX Picco. Al primo avvio
+  l’app elimina i dati locali di abbinamento e le ricevute degli scambi.
+  Le schede e la cronologia restano in archivio.
+- La vista D&D a nove sezioni ora si chiama **Compatta**. Mantiene i commenti,
+  il lanciadadi, la gittata e le munizioni. Se era già selezionata, resta attiva.
+- Rimossi i temi **E-Ink** ed **E-Ink a colori**. Chi li usava passa a
+  **Sistema** e può scegliere un altro tema dal menu **Aspetto**.
+
 ## 1.6.0-rc.10 — 2026-12-16
 
 - In **Visualizzazione scheda** trovi la nuova vista **Picco** per D&D 5e. Le nove sezioni usano gli stessi dati delle altre viste. Puoi provarla anche senza il lettore.

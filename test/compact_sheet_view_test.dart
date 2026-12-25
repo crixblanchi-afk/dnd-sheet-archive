@@ -4,7 +4,7 @@ import 'package:dnd_sheet_archive/data/sheet_view_preferences.dart';
 import 'package:dnd_sheet_archive/models/character.dart';
 import 'package:dnd_sheet_archive/models/vertical_sheet_schema.dart';
 import 'package:dnd_sheet_archive/theme/sheet_palette.dart';
-import 'package:dnd_sheet_archive/widgets/picco_sheet_view.dart';
+import 'package:dnd_sheet_archive/widgets/compact_sheet_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,7 +47,10 @@ Future<SheetController> open(
     MaterialApp(
       theme: ThemeData(extensions: [palette]),
       home: Scaffold(
-        body: PiccoSheetView(controller: controller, speed: PageSpeed.instant),
+        body: CompactSheetView(
+          controller: controller,
+          speed: PageSpeed.instant,
+        ),
       ),
     ),
   );
@@ -55,7 +58,7 @@ Future<SheetController> open(
   return controller;
 }
 
-Finder field(String key) => find.byKey(ValueKey('picco-$key'));
+Finder field(String key) => find.byKey(ValueKey('compact-$key'));
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -128,7 +131,7 @@ void main() {
       await open(
         tester,
         size: const Size(320, 640),
-        palette: SheetPalette.eink,
+        palette: SheetPalette.lightColored,
       );
       final remaining = {
         ...allVerticalSheetFieldNames(),

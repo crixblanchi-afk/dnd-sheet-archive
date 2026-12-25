@@ -10,8 +10,6 @@ enum AppTheme {
   dark('Scuro', ThemeMode.dark),
   lightColored('Chiaro colorato', ThemeMode.light, colored: true),
   darkColored('Scuro colorato', ThemeMode.dark, colored: true),
-  eink('E-Ink', ThemeMode.light),
-  einkColor('E-Ink a colori', ThemeMode.light, colored: true),
   system('Sistema', ThemeMode.system);
 
   const AppTheme(this.label, this.mode, {this.colored = false});

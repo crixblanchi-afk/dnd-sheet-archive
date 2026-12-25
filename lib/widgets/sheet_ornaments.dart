@@ -22,12 +22,8 @@ class SheetTray extends StatelessWidget {
     return CustomPaint(
       isComplex: true,
       painter: _SheetTrayPainter(
-        fill: palette.isEink
-            ? const Color(0xffbbbbbb)
-            : palette.ink.withValues(alpha: isDark ? .10 : .07),
-        stroke: palette.isEink
-            ? Colors.black
-            : palette.ink.withValues(alpha: isDark ? .26 : .18),
+        fill: palette.ink.withValues(alpha: isDark ? .10 : .07),
+        stroke: palette.ink.withValues(alpha: isDark ? .26 : .18),
       ),
       child: Padding(padding: padding, child: child),
     );

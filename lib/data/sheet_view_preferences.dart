@@ -7,10 +7,10 @@ enum SheetViewMode {
   scroll('A scorrimento'),
   vertical('Verticale'),
   verticalPages('Verticale a pagine'),
-  picco('Picco');
+  compact('Compatta');
 
   bool get isVertical =>
-      this == vertical || this == verticalPages || this == picco;
+      this == vertical || this == verticalPages || this == compact;
 
   const SheetViewMode(this.label);
 
@@ -66,10 +66,12 @@ class SheetViewPreferences extends ChangeNotifier {
 
   static Future<SheetViewPreferences> open(Database database) async {
     final saved = await _store.record(_recordKey).get(database);
-    final mode = SheetViewMode.values.firstWhere(
-      (mode) => mode.name == saved,
-      orElse: () => SheetViewMode.pages,
-    );
+    final mode = saved == 'picco'
+        ? SheetViewMode.compact
+        : SheetViewMode.values.firstWhere(
+            (mode) => mode.name == saved,
+            orElse: () => SheetViewMode.pages,
+          );
     final speed = await _store.record('page_speed').get(database);
     return SheetViewPreferences._(database, mode)
       .._speed = PageSpeed.values.firstWhere(

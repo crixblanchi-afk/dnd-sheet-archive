@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/character_repository.dart';
-import '../data/sembast_character_repository.dart';
 import '../export/character_pdf_exporter.dart';
 import '../models/character.dart';
 import '../models/daggerheart_card.dart';
 import '../models/game_system.dart';
-import '../picco/picco_settings.dart';
 import '../sync/google_drive_sync_service.dart';
 import '../widgets/character_export_dialog.dart';
 import '../widgets/version_history_sheet.dart';
@@ -38,23 +36,6 @@ class _CharacterListScreenState extends State<CharacterListScreen> {
   static final _updatedAtFormat = DateFormat('dd/MM/yyyy, HH:mm');
 
   CharacterRepository get repository => widget.repository;
-  PiccoSettings? _picco;
-
-  @override
-  void initState() {
-    super.initState();
-    final repo = repository;
-    if (repo is SembastCharacterRepository) {
-      _picco = PiccoSettings(repo)..restore();
-    }
-  }
-
-  @override
-  void dispose() {
-    _picco?.dispose();
-    super.dispose();
-  }
-
   late final _pdfExporter =
       widget.pdfExporter ??
       CharacterPdfExporter(readImage: repository.readImage);
@@ -107,20 +88,15 @@ class _CharacterListScreenState extends State<CharacterListScreen> {
   }
 
   Future<void> _open(BuildContext context, Character character) async {
-    _picco?.server.paused = true;
-    try {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SheetScreen(
-            character: character,
-            repository: repository,
-            driveSync: widget.driveSync,
-          ),
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SheetScreen(
+          character: character,
+          repository: repository,
+          driveSync: widget.driveSync,
         ),
-      );
-    } finally {
-      _picco?.server.paused = false;
-    }
+      ),
+    );
   }
 
   Future<void> _create(BuildContext context) async {
@@ -398,20 +374,7 @@ class _CharacterListScreenState extends State<CharacterListScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Archivio Schede'),
-      actions: [
-        _exportAction(),
-        const ThemeModeButton(),
-        _driveAction(),
-        if (_picco case final settings?)
-          IconButton(
-            tooltip: 'Impostazioni',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => PiccoDialog(settings: settings),
-            ),
-          ),
-      ],
+      actions: [_exportAction(), const ThemeModeButton(), _driveAction()],
     ),
     body: StreamBuilder<List<CharacterSummary>>(
       stream: _characters,

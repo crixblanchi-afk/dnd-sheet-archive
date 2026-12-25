@@ -33,6 +33,8 @@ void main() {
       'light': AppTheme.light,
       'dark': AppTheme.dark,
       'system': AppTheme.system,
+      'eink': AppTheme.system,
+      'einkColor': AppTheme.system,
       'sconosciuto': AppTheme.system,
     }.entries) {
       await store.record('theme_mode').put(database, entry.key);
